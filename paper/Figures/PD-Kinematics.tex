@@ -1,0 +1,66 @@
+% PD kinematics: a bond in the reference and deformed configurations.
+% Both bodies are analytic closed curves (smooth by construction). The deformed body, the
+% deformed horizon and the points y, y' are images of the reference ones under one smooth map
+% (px, py), with (u,v) measured from the reference centre (\cu,\cv).
+% Build: pdflatex PD-Kinematics   Include: \includegraphics{Figures/PD-Kinematics}
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[lcgreekalpha]{stix2}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,calc}
+\tikzset{
+  >={Stealth[length=2.2mm]},
+  body/.style={draw=black, line width=0.6pt, fill=gray!12},
+  vec/.style={->, line width=0.7pt},
+  disp/.style={->, line width=0.5pt, draw=gray!55!black},
+  lab/.style={inner sep=1.5pt},
+}
+% reference boundary: smooth radial perturbation of an upright ellipse
+\pgfmathdeclarefunction{bu}{1}{\pgfmathparse{1.85*cos(#1)*(1+0.05*cos(2*#1)+0.03*sin(3*#1))}}
+\pgfmathdeclarefunction{bv}{1}{\pgfmathparse{2.5*sin(#1)*(1+0.05*cos(2*#1)+0.03*sin(3*#1))}}
+% deformation map (positive Jacobian over the body): stretch, shear and mild bending
+\pgfmathdeclarefunction{px}{2}{\pgfmathparse{6.9+1.05*#1+0.20*#2+0.03*#2*#2}}
+\pgfmathdeclarefunction{py}{2}{\pgfmathparse{1.2+0.12*#1+0.92*#2+0.04*#1*#1}}
+\begin{document}
+\begin{tikzpicture}
+  \def\cu{2}\def\cv{1.3}
+  % ---- reference configuration ----
+  \draw[body, variable=\t, samples=181, domain=0:360, smooth]
+    plot ({\cu+bu(\t)},{\cv+bv(\t)}) -- cycle;
+  \node at ({\cu+0.85},{\cv-1.85}) {$\mathscr{B}$};
+  % horizon of x: centre (u,v) = (-0.3,-0.5), radius 1.2; bond xi = (0.15,0.75)
+  \def\xu{-0.3}\def\xv{-0.5}\def\hr{1.2}
+  \def\qu{-0.15}\def\qv{0.25}% x' = x + xi
+  \draw[line width=0.4pt, dashed] ({\cu+\xu},{\cv+\xv}) circle (\hr);
+  \coordinate (x) at ({\cu+\xu},{\cv+\xv});
+  \coordinate (xp) at ({\cu+\qu},{\cv+\qv});
+  \draw[vec] (x) -- (xp);
+  \node[lab, anchor=east] at ($(x)!0.5!(xp)+(-0.08,0)$) {$\mathbf{\xi}$};
+  \draw[->, line width=0.4pt] (x) -- ++(-140:\hr);
+  \node[lab] at ($(x)+(-140:0.62)+(-0.1,0.22)$) {$\delta$};
+  \fill (x) circle (1.4pt);
+  \fill (xp) circle (1.4pt);
+  \node[lab, below] at ($(x)+(0.05,-0.04)$) {$\mathbf{x}$};
+  \node[lab, above] at ($(xp)+(0,0.03)$) {$\mathbf{x}'$};
+  \node at ({\cu+\xu-0.95},{\cv+\xv+1.2}) {$\mathscr{H}_{\mathbf{x}}$};
+  % ---- deformed configuration ----
+  \draw[body, variable=\t, samples=181, domain=0:360, smooth]
+    plot ({px(bu(\t),bv(\t))},{py(bu(\t),bv(\t))}) -- cycle;
+  % image of the horizon
+  \draw[line width=0.4pt, dashed, variable=\t, samples=121, domain=0:360, smooth]
+    plot ({px(\xu+\hr*cos(\t),\xv+\hr*sin(\t))},{py(\xu+\hr*cos(\t),\xv+\hr*sin(\t))}) -- cycle;
+  \coordinate (y) at ({px(\xu,\xv)},{py(\xu,\xv)});
+  \coordinate (yp) at ({px(\qu,\qv)},{py(\qu,\qv)});
+  \draw[vec] (y) -- (yp);
+  \node[lab, anchor=east] at ($(y)!0.5!(yp)+(-0.08,-0.06)$) {$\mathbf{\xi}+\mathbf{\eta}$};
+  \fill (y) circle (1.4pt);
+  \fill (yp) circle (1.4pt);
+  \node[lab, below] at ($(y)+(0.05,-0.04)$) {$\mathbf{y}$};
+  \node[lab, right] at ($(yp)+(0.04,0.02)$) {$\mathbf{y}'$};
+  % ---- displacements (straight vectors) ----
+  \draw[disp] (x) -- node[lab, below, pos=0.535] {$\mathbf{u}$} (y);
+  \draw[disp] (xp) -- node[lab, above, pos=0.5] {$\mathbf{u}'$} (yp);
+  % ---- captions under the bodies ----
+  \node[font=\small] at (\cu,-1.75) {reference configuration};
+  \node[font=\small] at ({px(0,0)},-1.75) {deformed configuration};
+\end{tikzpicture}
+\end{document}

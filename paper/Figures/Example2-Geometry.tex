@@ -1,0 +1,65 @@
+% Example 2: pre-cracked plate under traction on the top and bottom faces (oblique 3D view from
+% the upper left, as in Examples 3 and 4). Plate 100 x 40 x 5 mm; pre-crack a = 50 mm (confirmed
+% by the authors) from the left face at mid-height, through the thickness, drawn as a red outline
+% (solid on the visible faces, dashed inside). Axes: x right, y up, z toward the viewer; the plate occupies z in [0, t], front face
+% z = t (cavalier view, depth to scale).
+% Build: pdflatex Example2-Geometry   Include: \includegraphics{Figures/Example2-Geometry}
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[lcgreekalpha]{stix2}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,calc}
+\tikzset{
+  >={Stealth[length=2.2mm]},
+  front/.style={draw=black, line width=0.6pt, fill=white},
+  topf/.style={draw=black, line width=0.6pt, fill=gray!18},
+  side/.style={draw=black, line width=0.6pt, fill=gray!35},
+  crackp/.style={draw=red!80!black, line width=0.8pt, dash pattern=on 3pt off 1.5pt, line join=round},
+  crackv/.style={draw=red!80!black, line width=0.8pt, line cap=round},% visible edge of a crack plane
+  load/.style={->, draw=gray!60!black, line width=0.4pt},
+  loadline/.style={draw=gray!60!black, line width=0.4pt},
+  dim/.style={<->, >={Latex[length=1.6mm]}, line width=0.4pt},
+  ext/.style={line width=0.3pt, gray},
+  tarrow/.style={->, >={Latex[length=1.6mm]}, line width=0.4pt},
+}
+\newcommand{\unit}[1]{\,\mathrm{#1}}
+\begin{document}
+\begin{tikzpicture}[x={(0.09cm,0cm)}, y={(0cm,0.09cm)}, z={({0.09*cos(35)*1cm},{-0.09*sin(35)*1cm})}] % 1 unit = 1 mm
+  \def\W{100} \def\H{40} \def\T{5} \def\a{50}
+  % visible faces
+  \draw[topf] (0,\H,\T) -- (\W,\H,\T) -- (\W,\H,0) -- (0,\H,0) -- cycle;
+  \draw[side] (0,0,\T) -- (0,0,0) -- (0,\H,0) -- (0,\H,\T) -- cycle;
+  \draw[front] (0,0,\T) rectangle (\W,\H,\T);
+  % pre-crack (plane y = H/2, 0 <= x <= a, through the thickness)
+  \draw[crackp] (\a,\H/2,\T) -- (\a,\H/2,0) -- (0,\H/2,0);% hidden edges
+  \draw[crackv] (0,\H/2,0) -- (0,\H/2,\T) -- (\a,\H/2,\T);% on the left and front faces
+  % traction on the top and bottom faces
+  \foreach \x in {0,10,...,100} {
+    \draw[load] (\x,\H,\T/2) -- (\x,\H+7,\T/2);
+    \draw[load] (\x,0,\T) -- (\x,-7,\T);
+  }
+  \draw[loadline] (0,\H+7,\T/2) -- (\W,\H+7,\T/2);
+  \draw[loadline] (0,-7,\T) -- (\W,-7,\T);
+  \node[above] at (\W/2,\H+7,\T/2) {$\sigma$};
+  \node[below] at (\W/2,-7,\T) {$\sigma$};
+  % dimensions: a below the pre-crack, width below, heights right, thickness bottom-left
+  \draw[ext] (\a,\H/2,\T) -- (\a,\H/2-6.5,\T);
+  \draw[dim] (0,\H/2-5.5,\T) -- node[below, inner sep=1.5pt] {$a$} (\a,\H/2-5.5,\T);
+  \draw[ext] (0,-7,\T) -- (0,-17,\T); \draw[ext] (\W,-7,\T) -- (\W,-17,\T);
+  \draw[dim] (0,-16,\T) -- node[below, inner sep=2pt] {$100\unit{mm}$} (\W,-16,\T);
+  \draw[ext] (\W,0,\T) -- (\W+9,0,\T); \draw[ext] (\W,\H/2,\T) -- (\W+9,\H/2,\T);
+  \draw[ext] (\W,\H,\T) -- (\W+9,\H,\T);
+  \draw[dim] (\W+8,0,\T) -- node[right] {$20\unit{mm}$} (\W+8,\H/2,\T);
+  \draw[dim] (\W+8,\H/2,\T) -- node[right] {$20\unit{mm}$} (\W+8,\H,\T);
+  % (small dimension: arrows point inward from outside, label at the end of the line)
+  \draw[ext] (0,0,\T) -- (-11,0,\T); \draw[ext] (0,0,0) -- (-11,0,0);
+  \draw[tarrow] (-10,0,\T+6) -- (-10,0,\T);
+  \draw[tarrow] (-10,0,-7) -- (-10,0,0);
+  \node[left, inner sep=2pt] at (-10,0,-7) {$5\unit{mm}$};
+  % axes
+  \begin{scope}[shift={(\W+16,-26,0)}]
+    \draw[->, line width=0.4pt] (0,0,0) -- (10,0,0) node[right, inner sep=1pt] {$x$};
+    \draw[->, line width=0.4pt] (0,0,0) -- (0,10,0) node[above, inner sep=1pt] {$y$};
+    \draw[->, line width=0.4pt] (0,0,0) -- (0,0,13) node[below right, inner sep=1pt] {$z$};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

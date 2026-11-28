@@ -1,0 +1,607 @@
+\documentclass[3p,10pt,sort&compress]{elsarticle}
+
+\usepackage[lcgreekalpha]{stix2}
+\usepackage[scaled=0.95,varqu]{zi4}   % Inconsolata for \texttt, e-mail and URLs
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{lineno}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{epstopdf}
+% \usepackage{soul}          % revisions: mark changed text with \hl{...}
+\usepackage[hidelinks,colorlinks=true,citecolor=blue,linkcolor=red,urlcolor=green,pdfstartview=]{hyperref}
+
+\journal{Computers and Mathematics with Applications}
+
+% Avoid warnings when inserting PDF figures
+\pdfminorversion=7
+
+\newcommand{\unit}[1]{\,\mathrm{#1}}
+
+% Remark environment
+\theoremstyle{definition}
+\newtheorem{remark}{Remark}
+
+% Visible placeholder for missing material; remove before submission.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+% Author comment macros: one per author, named by capital initials, one color each.
+% Set \commentsfalse to hide all comments (e.g. before submission).
+\newif\ifcomments \commentstrue
+\newcommand{\authorcomment}[3]{\ifcomments\marginpar{\textcolor{#1}{$\blacktriangle$}}\textcolor{#1}{#2: #3}\fi}
+\newcommand{\FM}[1]{\authorcomment{purple}{FM}{#1}}       % Farshid Mossaiby
+\newcommand{\AS}[1]{\authorcomment{cyan}{AS}{#1}}         % Arman Shojaei
+\newcommand{\MS}[1]{\authorcomment{magenta}{MS}{#1}}      % Mahsa Sotudeh
+
+\begin{document}
+
+\begin{frontmatter}
+
+% Old title: A class of enhanced numerical quadratures for peridynamics
+\title{Kernel-adapted quadratures with reduced integration for three-dimensional peridynamics}
+
+\author[ui]{Mahsa Sotudeh}
+\author[hzh]{Arman Shojaei}
+\author[ui]{Farshid Mossaiby\corref{cor}}\ead{mossaiby@eng.ui.ac.ir}
+
+\cortext[cor]{Corresponding author}
+\address[ui]{Department of Civil Engineering, University of Isfahan, 81744-73441 Isfahan, Iran}
+\address[hzh]{Institute of Material Systems Modeling, Helmholtz-Zentrum Hereon, Max-Planck-Str. 1, 21502 Geesthacht, Germany}
+
+\begin{abstract}
+Peridynamics (PD) replaces the spatial derivatives of classical continuum mechanics with integrals over a finite neighborhood, the horizon. In the widely used meshfree discretization, these integrals become nodal sums with partial-volume factors, which approximate the intersection of cells and horizon only roughly. In three dimensions the families are also large, so each force evaluation is costly. Here, we construct quadrature rules for complete spherical horizons on the uniform grid. The weights are positive and follow from exactness conditions on a modified basis, in which each Cartesian monomial is divided by the squared bond length. This factor appears in the PD force when the bond direction is not linearized. We then build reduced rules, in which only a symmetric subset of the family carries nonzero weights. The same weights serve both the bond-based model and the ordinary state-based linear peridynamic solid. We assess the rules through integration tests, through the dispersion relations of both models for longitudinal and transverse waves, and through three dynamic fracture problems in three dimensions. With a degree-two basis, the full and reduced rules give smaller dispersion errors than the standard scheme for all horizon sizes studied, while a degree-zero basis does not. In the fracture problems, the reduced rules reproduce the crack paths of the standard scheme at a lower computational cost.
+\end{abstract}
+
+\begin{keyword}
+peridynamics \sep numerical integration \sep quadrature \sep reduced integration \sep dispersion \sep dynamic fracture
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+\modulolinenumbers[5]
+
+
+\section{Introduction}\label{sec:Introduction}
+
+Peridynamics (PD) is a nonlocal reformulation of classical continuum mechanics (CCM). It replaces the divergence of stress by an integral of interaction forces over a finite neighborhood of each material point \cite{silling2000reformulation,silling2005meshfree,silling2010peridynamic}. The radius of this neighborhood is called the \emph{horizon}. Because the governing equation contains no spatial derivatives, it remains valid across cracks, and fracture emerges without remeshing or enrichment \cite{mossaiby2025efficient}. The original bond-based formulation (BB-PD) uses pairwise forces and therefore fixes Poisson's ratio. State-based formulations remove this restriction by letting the force in a bond depend on the deformation of the whole neighborhood \cite{silling2007peridynamic,silling2010linearized,bobaru2016handbook,madenci2017ordinary,hermann2026dirichlet}.
+
+The cost and accuracy of a PD simulation depend strongly on how the nonlocal integrals are discretized. Several approaches exist, and they differ in accuracy, ease of implementation, computational cost and memory use \cite{seleson2014improved,seleson2016convergence,seleson2018numerical,pasetto2018reproducing,ongaro2023multi,bessa2014meshfree,scabbia2022accurate,shojaei2022hybrid,sotudeh2025efficient,liu2024one,leng2020asymptotically}. Finite element discretizations rest on a mature theory \cite{chen2011continuous,bode2022peridynamic,dorduncu2023finite,ren20173d}. Their weak form, however, requires a double spatial integration, and moving cracks force the mesh to follow them \cite{seleson2018numerical,pasetto2018reproducing,shojaei2022hybrid}.
+
+The meshfree scheme of Silling and Askari \cite{silling2005meshfree} is the most common alternative. The body is divided into a uniform grid of cells, each represented by a node at its center. The integral over the horizon of a node becomes a sum over the nodes in its family, each multiplied by its cell volume. We call this the \emph{standard scheme}; it is popular because it is simple to implement \cite{seleson2014improved,seleson2016convergence}.
+
+The standard scheme has two weaknesses that grow in three dimensions (3D). First, every node interacts with many neighbors, so PD is far more expensive than a local method on the same grid \cite{mossaiby2017opencl,sotudeh2025hybrid,scabbia2023improved}. Second, the cells cut by the horizon boundary contribute only partly to the integral. Their partial volumes require the intersection of cubes and a sphere, which is a tedious geometric task \cite{seleson2014improved,seleson2018numerical}. Most codes replace it with a simple distance-based factor, at the price of an integration error that depends on the bond orientation. These issues have motivated a range of improved integration techniques \cite{mossaiby2023multi,galvanetto2016effective,shojaei2018adaptive,dipasquale2014crack,shojaei2022hybrid,zaccariotto2018coupling}.
+
+Scabbia et al. \cite{scabbia2022accurate} computed the partial volumes of the sphere-cube intersections quasi-analytically, using truncated Taylor series for the integrals without a closed form. Their integration is more accurate and converges more smoothly than with a distance-based correction, but the intersections must be found and evaluated for every bond. Shojaei et al. \cite{shojaei2022hybrid} followed another route. They approximated the unknown fields by weighted least squares (WLS) over a subset of collocation nodes, in the spirit of the finite point method \cite{onate2001finite,shojaei2017meshless}. This collocation scheme reduces the cost and converges at a higher order, but it cannot represent discontinuous fields. A hybrid version therefore keeps the standard scheme near cracks and large deformations.
+
+Sotudeh et al. \cite{sotudeh2025efficient} proposed to treat the horizon integral as a quadrature problem. For complete circular horizons in two dimensions (2D), they computed positive weights on the grid nodes that integrate polynomials up to a given degree exactly. These weights make the partial-volume factor unnecessary. For incomplete horizons near boundaries and cracks, they used an extended WLS quadrature. They also introduced sparse and reduced rules, and they assessed all rules through the PD dispersion relations.
+
+Four questions remain open. The rules exist only for circular horizons, and in 3D both the geometry and the number of nodes change. The dispersion results in \cite{sotudeh2025efficient} show that a higher polynomial degree does not always give a smaller dispersion error. Polynomial exactness may therefore not be the right target for PD integrands. The rules were tested with BB-PD only, while ordinary state-based PD (OSB-PD) integrates different functions. Finally, reduced integration is most attractive in 3D, where families contain hundreds of nodes, but it has not been tried there.
+
+In this paper, we extend the quadrature approach of \cite{sotudeh2025efficient} to complete spherical horizons in 3D. The main change is in the basis: each Cartesian monomial is divided by the squared distance from the source node. This factor appears in the PD force when the bond direction is not linearized, so the exactness conditions match the form of the integrands. We compute the weights for horizon-to-spacing ratios from three to six and build reduced rules with fewer active nodes. The same weights are used, without change, in BB-PD and in the linear peridynamic solid (LPS), an OSB-PD model. We evaluate the rules through integration tests, the dispersion relations of both models and three dynamic fracture problems.
+
+The rest of the paper is organized as follows. Section~\ref{sec:PDOverview} summarizes the PD formulations and the standard scheme. Section~\ref{sec:Quadrature} constructs the quadrature rules for spherical horizons and introduces the modified basis. Section~\ref{sec:Dispersion} derives the dispersion relations used to assess full and reduced rules. Section~\ref{sec:Examples} presents the numerical examples, and Section~\ref{sec:Conclusions} summarizes the findings.
+
+
+\section{Peridynamic formulations and the standard discretization}\label{sec:PDOverview}
+
+Here we summarize the two PD models used in this work and the standard scheme. The interested reader may consult \cite{silling2005meshfree,silling2007peridynamic,bobaru2016handbook,madenci2013peridynamic} for more details.
+
+\subsection{Equation of motion}\label{subsec:EquationOfMotion}
+
+Consider a body $\mathscr{B} \subset \mathbb{R}^{3}$ in its reference configuration. The PD equation of motion of a material point $\mathbf{x} \in \mathscr{B}$ at time $t \geq 0$ reads \cite{silling2007peridynamic}:
+%
+\begin{equation}\label{eq:EquationOfMotion}
+  \rho(\mathbf{x}) \, \ddot{\mathbf{u}}(\mathbf{x}, t) = \int_{\mathscr{H}_{\mathbf{x}}} \left( \underline{\mathbf{T}}[\mathbf{x}, t] \langle \mathbf{x}' - \mathbf{x} \rangle - \underline{\mathbf{T}}[\mathbf{x}', t] \langle \mathbf{x} - \mathbf{x}' \rangle \right) \mathrm{d}V_{\mathbf{x}'} + \mathbf{b}(\mathbf{x}, t),
+\end{equation}
+%
+where $\rho$ is the mass density, $\mathbf{u}$ the displacement, $\mathbf{b}$ the body force density and $\mathrm{d}V_{\mathbf{x}'}$ the volume element at $\mathbf{x}'$. The force vector state $\underline{\mathbf{T}}[\mathbf{x}, t]$ maps each bond of $\mathbf{x}$, given in angle brackets, to a force density. The \emph{family} $\mathscr{H}_{\mathbf{x}}$ contains all points within the horizon $\delta$ of $\mathbf{x}$:
+%
+\begin{equation}\label{eq:Family}
+  \mathscr{H}_{\mathbf{x}} \coloneqq \left\{ \mathbf{x}' \in \mathscr{B} : \|\mathbf{x}' - \mathbf{x}\| \leq \delta \right\}.
+\end{equation}
+%
+The bond vector and the relative displacement of a bond are defined by:
+%
+\begin{equation}\label{eq:BondKinematics}
+  \mathbf{\xi} \coloneqq \mathbf{x}' - \mathbf{x}, \qquad \mathbf{\eta} \coloneqq \mathbf{u}(\mathbf{x}', t) - \mathbf{u}(\mathbf{x}, t),
+\end{equation}
+%
+so that $\mathbf{\xi} + \mathbf{\eta}$ is the bond in the deformed configuration (Fig.~\ref{fig:Kinematics}). We write $\xi = \|\mathbf{\xi}\|$ for the bond length. A family is \emph{complete} when the ball of radius $\delta$ around $\mathbf{x}$ lies inside $\mathscr{B}$ and contains no broken bonds.
+%
+\begin{figure}
+  \centering
+  \includegraphics{Figures/PD-Kinematics}
+  \caption{A bond in the reference and deformed configurations. The point $\mathbf{x}'$ lies in the family $\mathscr{H}_{\mathbf{x}}$ of radius $\delta$; $\mathbf{y}$ and $\mathbf{y}'$ are the deformed positions, and the dashed curve in the deformed body is the image of $\mathscr{H}_{\mathbf{x}}$.}
+  \label{fig:Kinematics}
+\end{figure}
+%
+
+\subsection{Bond-based peridynamics}\label{subsec:BBPD}
+
+In BB-PD, the two force states in \eqref{eq:EquationOfMotion} combine into a pairwise force that depends only on the bond itself. In the prototype microelastic brittle (PMB) model \cite{silling2005meshfree}, this force is:
+%
+\begin{equation}\label{eq:PMBForce}
+  \mathbf{f}(\mathbf{\eta}, \mathbf{\xi}) = \chi(\mathbf{\xi}, t) \, c \, s \, \frac{\mathbf{\xi} + \mathbf{\eta}}{\|\mathbf{\xi} + \mathbf{\eta}\|}, \qquad s = \frac{\|\mathbf{\xi} + \mathbf{\eta}\| - \xi}{\xi},
+\end{equation}
+%
+where $s$ is the bond stretch, $c$ the micromodulus and $\chi$ the bond status, equal to one for an intact bond and zero for a broken one. In 3D, matching the strain energy density of CCM gives \cite{silling2005meshfree}:
+%
+\begin{equation}\label{eq:Micromodulus}
+  c = \frac{18 \kappa}{\pi \delta^{4}} = \frac{12 E}{\pi \delta^{4}},
+\end{equation}
+%
+where $\kappa$ is the bulk modulus and $E$ is Young's modulus. The second form holds because BB-PD in 3D fixes Poisson's ratio at $\nu = 1/4$.
+
+The PMB force \eqref{eq:PMBForce} contains two inverse lengths: $1/\xi$ in the stretch and $1/\|\mathbf{\xi} + \mathbf{\eta}\|$ in the unit vector of the deformed bond. We keep the unit vector in its nonlinear form, so the integrand of \eqref{eq:EquationOfMotion} behaves like $1/\xi^{2}$ times a smooth function of the bond. This observation motivates the modified basis in Section~\ref{subsec:ModifiedBasis}.
+
+A bond breaks irreversibly once its stretch exceeds a critical value $s_{0}$:
+%
+\begin{equation}\label{eq:BondStatus}
+  \chi(\mathbf{\xi}, t) = \begin{cases} 1 & \text{if } s(\mathbf{\xi}, \tau) < s_{0} \text{ for all } 0 \leq \tau \leq t, \\ 0 & \text{otherwise}. \end{cases}
+\end{equation}
+%
+For BB-PD in 3D, the critical stretch follows from the critical energy release rate $G_{0}$ \cite{silling2005meshfree}:
+%
+\begin{equation}\label{eq:CriticalStretch}
+  s_{0} = \sqrt{\frac{5 G_{0}}{9 \kappa \delta}}.
+\end{equation}
+%
+The damage at a point is the fraction of its family volume that has lost its bonds:
+%
+\begin{equation}\label{eq:Damage}
+  \varphi(\mathbf{x}, t) = 1 - \frac{\int_{\mathscr{H}_{\mathbf{x}}} \chi(\mathbf{\xi}, t) \, \mathrm{d}V_{\mathbf{x}'}}{\int_{\mathscr{H}_{\mathbf{x}}} \mathrm{d}V_{\mathbf{x}'}}.
+\end{equation}
+
+\subsection{Ordinary state-based peridynamics}\label{subsec:OSBPD}
+
+In OSB-PD, the force in a bond depends on the deformation of the whole family but remains parallel to the deformed bond. We use the LPS model \cite{silling2007peridynamic,silling2010linearized}. Its family is weighted by a radial influence function $\underline{\omega}(\xi)$; we use the Gaussian form:
+%
+\begin{equation}\label{eq:Influence}
+  \underline{\omega}(\xi) = \exp\left( -\frac{\xi^{2}}{\delta^{2}} \right).
+\end{equation}
+%
+The weighted volume $q$ and the dilatation $\theta$ of a point are then:
+%
+\begin{equation}\label{eq:WeightedVolumeDilatation}
+  q(\mathbf{x}) = \int_{\mathscr{H}_{\mathbf{x}}} \underline{\omega}(\xi) \, \xi^{2} \, \mathrm{d}V_{\mathbf{x}'}, \qquad \theta(\mathbf{x}, t) = \frac{3}{q(\mathbf{x})} \int_{\mathscr{H}_{\mathbf{x}}} \underline{\omega}(\xi) \, \xi \, \underline{e}\langle \mathbf{\xi} \rangle \, \mathrm{d}V_{\mathbf{x}'},
+\end{equation}
+%
+where $\underline{e}\langle \mathbf{\xi} \rangle = \|\mathbf{\xi} + \mathbf{\eta}\| - \xi$ is the extension of the bond. Its deviatoric part removes the share of the dilatation:
+%
+\begin{equation}\label{eq:DeviatoricExtension}
+  \underline{e}^{\mathrm{d}}\langle \mathbf{\xi} \rangle = \underline{e}\langle \mathbf{\xi} \rangle - \frac{\theta(\mathbf{x}, t) \, \xi}{3}.
+\end{equation}
+%
+The force state of the LPS model in 3D is \cite{silling2007peridynamic}:
+%
+\begin{equation}\label{eq:LPSForceState}
+  \underline{\mathbf{T}}[\mathbf{x}, t]\langle \mathbf{\xi} \rangle = \chi(\mathbf{\xi}, t) \left( \frac{3 \kappa}{q} \, \underline{\omega}(\xi) \, \xi \, \theta(\mathbf{x}, t) + \frac{15 \mu}{q} \, \underline{\omega}(\xi) \, \underline{e}^{\mathrm{d}}\langle \mathbf{\xi} \rangle \right) \frac{\mathbf{\xi} + \mathbf{\eta}}{\|\mathbf{\xi} + \mathbf{\eta}\|},
+\end{equation}
+%
+where $\mu$ is the shear modulus. The first term carries the volumetric response and the second the deviatoric one. Unlike BB-PD, the model reproduces any Poisson's ratio in $(-1, 1/2)$.
+
+The weighted volume and the dilatation are integrals over the family, just like the force in \eqref{eq:EquationOfMotion}. An OSB-PD step therefore evaluates two nested families of integrals, and the accuracy of all of them depends on the quadrature. Damage and bond breaking follow \eqref{eq:BondStatus} and \eqref{eq:Damage}, as in BB-PD. \todo{Confirm the relation between $s_{0}$ and $G_{0}$ used for OSB-PD in the fracture examples.}
+
+\subsection{The standard scheme}\label{subsec:StandardScheme}
+
+In the standard scheme \cite{silling2005meshfree}, the body is covered by a uniform grid of cubic cells of edge $\Delta x$. Node $i$ sits at position $\mathbf{x}_{i}$ in the center of its cell, of volume $V_{i} = \Delta x^{3}$. We call $m = \delta / \Delta x$ the horizon ratio. The family $\mathscr{F}_{i}$ of node $i$ is the set of nodes $j \neq i$ whose cells overlap its horizon. Each integral over the horizon becomes a nodal sum, so the equation of motion \eqref{eq:EquationOfMotion} at node $i$ reads:
+%
+\begin{equation}\label{eq:DiscreteEOM}
+  \rho_{i} \ddot{\mathbf{u}}_{i} = \sum_{j \in \mathscr{F}_{i}} \left( \underline{\mathbf{T}}[\mathbf{x}_{i}, t]\langle \mathbf{x}_{j} - \mathbf{x}_{i} \rangle - \underline{\mathbf{T}}[\mathbf{x}_{j}, t]\langle \mathbf{x}_{i} - \mathbf{x}_{j} \rangle \right) \beta_{ij} V_{j} + \mathbf{b}_{i},
+\end{equation}
+%
+where $\beta_{ij} \in [0, 1]$ is the fraction of the cell of node $j$ that lies inside the horizon of node $i$ (Fig.~\ref{fig:HorizonGrid}). The weighted volume and the dilatation in \eqref{eq:WeightedVolumeDilatation} are discretized in the same way. The scheme is a midpoint rule on the cells, with $\beta_{ij} V_{j}$ as the quadrature weight.
+%
+\begin{figure}
+  \centering
+  \includegraphics{Figures/Horizon-Grid}
+  \caption{Section of the horizon of node $\mathbf{x}_{i}$ on the uniform grid with spacing $\Delta x$ ($m = 3$). Nodes sit at the cell centres. Nodes with $\delta - \Delta x/2 < \xi_{ij} \leq \delta$ receive a partial-volume factor $\beta_{ij} < 1$; nodes with $\xi_{ij} > \delta$ are not in the family ($\beta_{ij} = 0$).}
+  \label{fig:HorizonGrid}
+\end{figure}
+%
+
+Silling and Askari \cite{silling2005meshfree} set $\beta_{ij} = 1$ for all nodes within the horizon. Later codes such as PDLAMMPS \cite{parks2010peridynamics} and Peridigm \cite{parks2012peridigm} use a correction that depends only on the bond length $\xi_{ij} = \|\mathbf{x}_{j} - \mathbf{x}_{i}\|$:
+%
+\begin{equation}\label{eq:Beta}
+  \beta_{ij} = \begin{cases} 1 & \text{if } \xi_{ij} \leq \delta - \dfrac{\Delta x}{2}, \\[6pt] \dfrac{1}{\Delta x} \left( \delta + \dfrac{\Delta x}{2} - \xi_{ij} \right) & \text{if } \delta - \dfrac{\Delta x}{2} < \xi_{ij} \leq \delta, \\[6pt] 0 & \text{otherwise}. \end{cases}
+\end{equation}
+%
+We use \eqref{eq:Beta} as the standard scheme throughout this paper. Only nodes with $\xi_{ij} \leq \delta$ belong to the family, so nodes just outside the horizon get no partial volume. It is cheap, but it is a 1D estimate applied in 3D. The true intersection of a cube and a sphere depends on the bond orientation, so the error of \eqref{eq:Beta} does too \cite{seleson2014improved,scabbia2022accurate}.
+
+Time integration uses the explicit velocity-Verlet scheme with a constant time step $\Delta t$:
+%
+\begin{equation}\label{eq:VelocityVerlet}
+  \dot{\mathbf{u}}_{i}^{n + \frac{1}{2}} = \dot{\mathbf{u}}_{i}^{n} + \frac{\Delta t}{2} \ddot{\mathbf{u}}_{i}^{n}, \qquad \mathbf{u}_{i}^{n + 1} = \mathbf{u}_{i}^{n} + \Delta t \, \dot{\mathbf{u}}_{i}^{n + \frac{1}{2}}, \qquad \dot{\mathbf{u}}_{i}^{n + 1} = \dot{\mathbf{u}}_{i}^{n + \frac{1}{2}} + \frac{\Delta t}{2} \ddot{\mathbf{u}}_{i}^{n + 1},
+\end{equation}
+%
+where the superscript $n$ denotes the value at time $t^{n} = n \Delta t$. The time step must stay below a critical value, of the order of $\Delta x$ divided by the dilatational wave speed \cite{bobaru2016handbook,mossaiby2025efficient,hermann2026dirichlet}.
+
+
+\section{Quadrature rules for complete spherical horizons}\label{sec:Quadrature}
+
+\subsection{Quadrature by exactness conditions}\label{subsec:Exactness}
+
+A quadrature rule approximates an integral by a weighted sum of function values at fixed points. When the points are given, as the grid nodes are in PD, only the weights are unknown. Requiring the rule to integrate a set of basis functions exactly then gives a linear system for the weights. Gauss quadrature follows the same principle, with the points chosen as well, which makes the system nonlinear. Positive weights are desirable, because they keep the rule well conditioned: a perturbation of the integrand cannot be amplified by weights of opposite signs \cite{cools1988why,karvonen2019positivity}.
+
+Sotudeh et al. \cite{sotudeh2025efficient} applied this principle to complete circular horizons in 2D. The points are the grid nodes inside the disk of radius $\delta$, and the conditions require exact integration of all monomials up to a given degree. The resulting system has more unknowns than equations. Among its solutions, they chose one with positive weights by a constrained minimization. The weights integrate the area of the disk exactly, so the partial-volume factor $\beta$ is no longer needed for complete horizons.
+
+\subsection{Extension to the sphere}\label{subsec:Sphere}
+
+Place the source node at the origin and let $\mathscr{S} = \{ \mathbf{x} \in \mathbb{R}^{3} : \|\mathbf{x}\| \leq \delta \}$ be its horizon. We seek a rule of the form:
+%
+\begin{equation}\label{eq:QuadratureRule}
+  \int_{\mathscr{S}} f(\mathbf{x}) \, \mathrm{d}V \approx \sum_{i = 1}^{N} w_{i} \, f(\mathbf{x}_{i}),
+\end{equation}
+%
+where the points $\mathbf{x}_{i} = \Delta x \langle a_{i}, b_{i}, c_{i} \rangle$, with integers $a_{i}$, $b_{i}$ and $c_{i}$, are the $N$ grid nodes in $\mathscr{S}$ other than the source node, and $w_{i}$ are their weights. For $m = 3, 4, 5$ and $6$, there are $N = 122$, $256$, $514$ and $924$ such nodes. The six nodes on the coordinate axes at distance $\delta$ lie on the boundary of the horizon.
+
+Let $\phi_{1}, \dots, \phi_{N_{\mathrm{b}}}$ be a basis of $N_{\mathrm{b}}$ functions. Exactness for each of them gives:
+%
+\begin{equation}\label{eq:ExactnessConditions}
+  \sum_{i = 1}^{N} w_{i} \, \phi_{a}(\mathbf{x}_{i}) = \int_{\mathscr{S}} \phi_{a}(\mathbf{x}) \, \mathrm{d}V, \qquad a = 1, \dots, N_{\mathrm{b}},
+\end{equation}
+%
+or $\mathbf{A} \mathbf{w} = \mathbf{g}$ in matrix form, with $A_{ai} = \phi_{a}(\mathbf{x}_{i})$ and $g_{a}$ the exact integrals. Since $N_{\mathrm{b}}$ is much smaller than $N$, the system has infinitely many solutions. We take the positive solution of smallest norm:
+%
+\begin{equation}\label{eq:Optimization}
+  \min_{\mathbf{w}} \sum_{i = 1}^{N} w_{i}^{2} \quad \text{subject to} \quad \mathbf{A} \mathbf{w} = \mathbf{g}, \quad w_{i} > 0 \quad \text{for } i = 1, \dots, N.
+\end{equation}
+%
+The grid and the sphere share the symmetries of the cube: permutations of the coordinates and changes of their signs. The solution of \eqref{eq:Optimization} inherits them, so the weights need to be listed for one octant only. We report weights normalized by the cell volume, $\bar{w}_{i} = w_{i} / \Delta x^{3}$, which do not depend on $\Delta x$.
+
+When none of the positivity constraints is active, the minimizer of \eqref{eq:Optimization} lies in the row space of $\mathbf{A}$: $w_{i} = \sum_{a} \lambda_{a} \phi_{a}(\mathbf{x}_{i})$ with Lagrange multipliers $\lambda_{a}$. The weight is then a combination of the basis functions evaluated at the node. We use this property to check the computed weights in Section~\ref{subsec:IntegrationTest}.
+
+\subsection{The modified basis}\label{subsec:ModifiedBasis}
+
+The natural extension of \cite{sotudeh2025efficient} uses Cartesian monomials as the basis. Exactness for polynomials, however, says little about the accuracy for other functions \cite{trefethen2022exactness}. The integrands of PD are not polynomials. As noted in Section~\ref{subsec:BBPD}, the PMB force contains the factor $1/(\xi \, \|\mathbf{\xi} + \mathbf{\eta}\|)$, which behaves like $1/\xi^{2}$. The dispersion results of \cite{sotudeh2025efficient} point the same way: raising the polynomial degree did not always reduce the error.
+
+We therefore build the singular factor into the basis. With $r = \|\mathbf{x}\|$ the distance from the source node, each basis function is a Cartesian monomial divided by $r^{2}$:
+%
+\begin{equation}\label{eq:ModifiedBasis}
+  \phi(\mathbf{x}) = \frac{x^{\alpha} y^{\beta} z^{\gamma}}{r^{2}}, \qquad \alpha + \beta + \gamma \leq n,
+\end{equation}
+%
+where $\alpha$, $\beta$ and $\gamma$ are nonnegative integers and $n$ is the degree of the basis. For $n = 0$ the basis is the single function $1/r^{2}$; for $n = 2$ it has ten functions. We call the resulting rules Q0 and Q2. For comparison, C2 denotes the rule built from the ten Cartesian monomials of degree up to two, without the factor $1/r^{2}$.
+
+The functions \eqref{eq:ModifiedBasis} are singular at the source node, but this causes no difficulty. The source node is not a quadrature point, and the singularity is integrable in 3D because the volume element contributes a factor $r^{2}$. In spherical coordinates, the exact integrals on the right-hand side of \eqref{eq:ExactnessConditions} separate:
+%
+\begin{equation}\label{eq:ExactIntegrals}
+  \int_{\mathscr{S}} \frac{x^{\alpha} y^{\beta} z^{\gamma}}{r^{2}} \, \mathrm{d}V = \frac{\delta^{k + 1}}{k + 1} \int_{\mathbb{S}^{2}} n_{1}^{\alpha} n_{2}^{\beta} n_{3}^{\gamma} \, \mathrm{d}A, \qquad k = \alpha + \beta + \gamma,
+\end{equation}
+%
+where $\mathbb{S}^{2}$ is the unit sphere and $\mathbf{n} = \langle n_{1}, n_{2}, n_{3} \rangle$ its unit normal. The surface integral vanishes when any exponent is odd and is known in closed form otherwise. In particular, $\int_{\mathscr{S}} r^{-2} \, \mathrm{d}V = 4 \pi \delta$.
+
+\subsection{Integration test}\label{subsec:IntegrationTest}
+
+We compare the standard scheme, C2 and Q2 for $m = 3$. Table~\ref{table:WeightsM3} lists the normalized weights of C2 and Q2 by distance from the source node. All weights are positive, and none of the constraints in \eqref{eq:Optimization} is active. Each set therefore depends on the distance $r$ only:
+%
+\begin{equation}\label{eq:WeightsM3}
+  \bar{w}^{\mathrm{C2}}(r) = 1.20615 - 0.04980 \left( \frac{r}{\Delta x} \right)^{2}, \qquad \bar{w}^{\mathrm{Q2}}(r) = 0.45104 + 1.94869 \left( \frac{\Delta x}{r} \right)^{2},
+\end{equation}
+%
+to within $10^{-11}$ of the computed values. Both forms follow from the row-space property of Section~\ref{subsec:Sphere}. The Q2 weights grow toward the source node, where the integrand is largest, while the C2 weights decrease only slightly with distance.
+%
+\begin{table}
+  \centering
+  \caption{Normalized weights $\bar{w}_{i} = w_{i} / \Delta x^{3}$ of the C2 and Q2 rules for $m = 3$, grouped by node distance. Coordinates are in units of $\Delta x$; each group contains all nodes obtained by permuting the coordinates and changing their signs.}
+  \label{table:WeightsM3}
+  \begin{tabular}{ccccc}
+    \toprule
+    representative node & $r / \Delta x$ & no.\ of nodes & C2 & Q2 \\
+    \midrule
+    $\langle 1, 0, 0 \rangle$ & $1$          & $6$  & $1.15635$ & $2.39973$ \\
+    $\langle 1, 1, 0 \rangle$ & $\sqrt{2}$   & $12$ & $1.10655$ & $1.42538$ \\
+    $\langle 1, 1, 1 \rangle$ & $\sqrt{3}$   & $8$  & $1.05675$ & $1.10060$ \\
+    $\langle 2, 0, 0 \rangle$ & $2$          & $6$  & $1.00695$ & $0.93821$ \\
+    $\langle 2, 1, 0 \rangle$ & $\sqrt{5}$   & $24$ & $0.95715$ & $0.84077$ \\
+    $\langle 2, 1, 1 \rangle$ & $\sqrt{6}$   & $24$ & $0.90734$ & $0.77582$ \\
+    $\langle 2, 2, 0 \rangle$ & $\sqrt{8}$   & $12$ & $0.80774$ & $0.69462$ \\
+    $\langle 3, 0, 0 \rangle$, $\langle 2, 2, 1 \rangle$ & $3$ & $30$ & $0.75794$ & $0.66756$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+%
+
+As test integrands we use four functions with the singular factor of PD integrands:
+%
+\begin{equation}\label{eq:TestFunctions}
+  \begin{gathered}
+    g_{1} = \frac{1}{r^{2}}, \quad g_{2} = \frac{5 x y z + 5 y z - 8}{r^{2}}, \quad g_{3} = \frac{7 x^{2} + 6 y^{2} + z^{2} - 3 x y z - 3 z}{r^{2}}, \\
+    g_{4} = \frac{x^{3} - 8 y^{3} - 4 z^{3} + 4 x y z + 7 x^{2} z^{2} - 3 y^{2} z}{r^{2}}.
+  \end{gathered}
+\end{equation}
+%
+Table~\ref{table:IntegrationTest} lists the exact integrals for $\Delta x = 1$ and $\delta = 3$, together with the relative errors. \todo{The exact integral of $g_{3}$ as printed is $14 \cdot 4\pi\delta^{3}/9 \approx 527.79$, not $-226.19$; check $g_{3}$ and its row.} The test is partly built into Q2. The functions $g_{1}$ to $g_{3}$ lie in the span of the Q2 basis, up to terms that are odd in some coordinate. By symmetry, these terms integrate to zero on both sides of \eqref{eq:QuadratureRule}. Q2 must therefore integrate them exactly, and it does, to rounding error. Only $g_{4}$, with its term of degree four, tests Q2 outside its basis.
+%
+\begin{table}
+  \centering
+  \caption{Exact integrals of the test functions \eqref{eq:TestFunctions} over a complete horizon with $m = 3$, and relative errors of the three schemes.}
+  \label{table:IntegrationTest}
+  \begin{tabular}{ccccc}
+    \toprule
+    & & \multicolumn{3}{c}{relative error} \\
+    \cmidrule(lr){3-5}
+    function & exact integral & standard & C2 & Q2 \\
+    \midrule
+    $g_{1}$ & $37.6991$  & $0.2668$ & $0.2077$ & $4.3 \times 10^{-13}$ \\
+    $g_{2}$ & $-301.5929$ & $0.2668$ & $0.2077$ & $4.8 \times 10^{-13}$ \\
+    $g_{3}$ & $-226.1947$ & $0.0888$ & $0.0106$ & $3.0 \times 10^{-13}$ \\
+    $g_{4}$ & $285.0052$  & $0.0395$ & $0.0972$ & $0.0108$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+%
+
+The C2 rule is not uniformly better than the standard scheme. It reduces the error for $g_{1}$ to $g_{3}$, but more than doubles it for $g_{4}$. The plain 3D extension of the 2D rules is therefore not enough for PD integrands. With the factor $1/r^{2}$ in the basis, Q2 gives the smallest error for all four functions. Even for $g_{4}$, its error is about a quarter of that of the standard scheme. This test covers a single horizon ratio and smooth numerators; the dispersion analysis in Section~\ref{subsec:Example1} examines the rules for the integrands of the two PD models.
+
+\subsection{Use in the PD models}\label{subsec:UseInModels}
+
+The modified basis is motivated by the BB-PD force, but the rules can integrate any function over a complete horizon. We therefore use the same points and weights for all integrals of the LPS model: the force in \eqref{eq:EquationOfMotion}, the weighted volume and the dilatation in \eqref{eq:WeightedVolumeDilatation}. No new optimization is needed. In \eqref{eq:DiscreteEOM}, the factor $\beta_{ij} V_{j}$ is replaced by the weight $w_{j}$ of the node.
+
+The rules hold only for complete horizons. Near free surfaces and pre-cracks, we use the standard scheme \eqref{eq:Beta}. Each node is assigned to one of the two schemes in the input: nodes with a complete horizon use the proposed rule, and the others use the standard scheme. \todo{Confirm that this assignment is fixed during the run, so that bonds broken later are removed through $\chi$ while the weights are kept.}
+
+\begin{remark}\label{remark:WeightsData}
+The points and weights of the Q0 and Q2 rules for $m = 3$ to $6$, both full and reduced, are available at \url{https://github.com/mossaiby/PDKernelQuadrature}\todo{The repository is private and does not hold the points and weights yet; add them and make it public before submission.}. They can be used directly in an existing implementation of the standard scheme.
+\end{remark}
+
+
+\section{Reduced rules and dispersion analysis}\label{sec:Dispersion}
+
+\subsection{Reduced rules}\label{subsec:ReducedRules}
+
+The cost of a PD force evaluation is proportional to the number of nodes that carry a weight. In 3D the families are large, so a rule with fewer active nodes saves more time than in 2D. A \emph{reduced rule} keeps the horizon and the exactness conditions \eqref{eq:ExactnessConditions} but assigns nonzero weights to a subset of the family only \cite{sotudeh2025efficient}. The remaining nodes get zero weight. \todo{Confirm how inactive bonds are treated for bond breaking and damage.}
+
+The weights of a given subset follow from \eqref{eq:Optimization} restricted to that subset, if a positive solution exists. We selected the subsets by trial and error under three requirements. First, each subset is invariant under the symmetries of the cube. Second, it has as few nodes as possible while the weights remain positive. Third, its dispersion errors, defined in Section~\ref{subsec:DiscreteDispersion}, are smaller than those of the standard scheme. The reduced rules for $m = 3, 4, 5$ and $6$ have $68$, $116$, $92$ and $462$ active nodes, respectively. These subsets satisfy the requirements, but they are not optimal. We denote the reduced rules by Q0-R and Q2-R.
+
+\subsection{Dispersion relations}\label{subsec:DispersionRelations}
+
+Dispersion analysis is a natural test for a quadrature rule in PD, because the exact relations are integrals over a complete horizon. Consider a plane wave travelling in the $x$-direction through an unbounded body:
+%
+\begin{equation}\label{eq:PlaneWave}
+  \mathbf{u}(\mathbf{x}, t) = U \mathbf{d} \, e^{\mathrm{i} (k x - \omega t)},
+\end{equation}
+%
+where $U$ is the amplitude, $\mathbf{d}$ the unit polarization vector, $k$ the wavenumber, $\omega$ the angular frequency and $\mathrm{i}$ the imaginary unit. A longitudinal wave (L) has $\mathbf{d} = \mathbf{e}_{x}$, a transverse wave (T) $\mathbf{d} = \mathbf{e}_{y}$, and a vertical wave (V) $\mathbf{d} = \mathbf{e}_{z}$. For small amplitudes, we linearize both models about the reference configuration and insert \eqref{eq:PlaneWave}. For BB-PD this gives \cite{wang2020closed}:
+%
+\begin{equation}\label{eq:DispersionBB}
+  \rho \, \omega_{J}^{2} = c \int_{\mathscr{S}} \frac{x_{J}^{2}}{r^{3}} \left( 1 - \cos k x \right) \mathrm{d}V, \qquad J \in \{\mathrm{L}, \mathrm{T}, \mathrm{V}\},
+\end{equation}
+%
+with $x_{\mathrm{L}} = x$, $x_{\mathrm{T}} = y$ and $x_{\mathrm{V}} = z$. The sine terms drop out because they are odd in $x$.
+
+For the LPS model, the dilatation of a transverse or vertical wave vanishes by symmetry. The integrand of $\theta$ is then odd in $y$ or $z$. For a longitudinal wave, the dilatation is $\theta = \mathrm{i} \, U e^{\mathrm{i}(k x - \omega t)} \Theta_{k}$, with the real amplitude:
+%
+\begin{equation}\label{eq:DilatationAmplitude}
+  \Theta_{k} = \frac{3}{q} \int_{\mathscr{S}} \underline{\omega}(r) \, x \sin k x \, \mathrm{d}V.
+\end{equation}
+%
+Collecting the deviatoric and volumetric terms of \eqref{eq:LPSForceState} gives the LPS dispersion relations:
+%
+\begin{equation}\label{eq:DispersionLPS}
+  \rho \, \omega_{J}^{2} = \frac{30 \mu}{q} \int_{\mathscr{S}} \underline{\omega}(r) \frac{x_{J}^{2}}{r^{2}} \left( 1 - \cos k x \right) \mathrm{d}V + \begin{cases} \left( \kappa - \dfrac{5 \mu}{3} \right) \Theta_{k}^{2} & \text{for } J = \mathrm{L}, \\[6pt] 0 & \text{for } J = \mathrm{T}, \mathrm{V}. \end{cases}
+\end{equation}
+%
+As $k \to 0$, $\Theta_{k} \to k$, and \eqref{eq:DispersionLPS} reduces to $\rho \omega_{\mathrm{L}}^{2} = (\kappa + 4\mu/3) k^{2}$ and $\rho \omega_{\mathrm{T}}^{2} = \mu k^{2}$, the dilatational and shear waves of CCM. \todo{Check that the OSB dispersion code evaluates \eqref{eq:DispersionLPS}; the earlier draft used the form of \cite{madenci2013peridynamic} with $\omega \propto \delta/\xi$.}
+
+\subsection{Discrete dispersion relations}\label{subsec:DiscreteDispersion}
+
+Applying a rule \eqref{eq:QuadratureRule} to every integral in \eqref{eq:DispersionBB}--\eqref{eq:DispersionLPS}, including $q$, gives the discrete frequency $\omega_{J}^{h}(k)$ of that rule. For the standard scheme, the weights are $w_{i} = \beta_{i} \Delta x^{3}$, with $\beta_{i}$ from \eqref{eq:Beta}. The integrals are smooth in $k$, so the exact frequency $\omega_{J}(k)$ can be computed to any accuracy. The dispersion error of a rule is:
+%
+\begin{equation}\label{eq:DispersionError}
+  e_{\omega}(k) = \omega_{J}(k) - \omega_{J}^{h}(k).
+\end{equation}
+%
+We report $e_{\omega}$ divided by the bar wave speed $c_{0} = \sqrt{E/\rho}$, so that the normalized error $e_{\omega}/c_{0}$ has the unit of a wavenumber, $\mathrm{m}^{-1}$. By the symmetry of the horizon under the exchange of $y$ and $z$, the T and V relations coincide for every rule that shares this symmetry. We therefore report L and T waves only.
+
+
+\section{Numerical examples}\label{sec:Examples}
+
+The first example compares the rules through the dispersion relations of Section~\ref{sec:Dispersion}. It is a verification against the exact relations. The other three examples are dynamic fracture problems in 3D. In each, we compare the reduced rule with the standard scheme for both BB-PD and LPS. These comparisons check whether reduced integration changes the crack paths, and how much time it saves; they are not validations against experiments.
+
+All examples use the material of Ha and Bobaru \cite{ha2010studies}: $E = 65 \unit{GPa}$, $\rho = 2235 \unit{kg/m^{3}}$ and, in the fracture examples, $G_{0} = 204 \unit{J/m^{2}}$. The fracture examples use $\nu = 1/4$, so that BB-PD and LPS describe the same elastic material. All pre-cracks pass through the full thickness. Run times were measured with an OpenMP-parallel CPU code, one run at a time on an otherwise idle machine. \todo{CPU model, number of threads, compiler.}
+
+\subsection{Example~1: Dispersion analysis}\label{subsec:Example1}
+
+This example asks which rules keep the discrete dispersion relations close to the exact ones. We fix the horizon at $\delta = 1 \unit{mm}$, take $m = 3$ to $6$, so that $\Delta x = \delta / m$, and evaluate wavenumbers up to $k = \pi / \delta$. The exact relations are then the same for all $m$, and only the discretization changes. The LPS relations use $\nu = 1/3$. BB-PD cannot represent this value in 3D, so its micromodulus follows from $E$ through \eqref{eq:Micromodulus}. We compare the standard scheme with Q0 and Q2, each in full and reduced form.
+
+Figures~\ref{fig:DispersionM3}--\ref{fig:DispersionM6} show the dispersion error of BB-PD for $m = 3$ to $6$. Table~\ref{table:DispersionSummary} summarizes both models by the mean of $|e_{\omega}|/c_{0}$ over the wavenumbers evaluated. In every case, Q2 has a smaller error than the standard scheme, by a factor between two and fourteen. Q0 behaves the opposite way: its error exceeds that of the standard scheme by a factor between two and twenty. With the single condition on $1/r^{2}$, the row-space property of Section~\ref{subsec:Sphere} makes the weights proportional to $1/r^{2}$ wherever the constraints are inactive. Most of the weight then sits near the source node, where the integrands of \eqref{eq:DispersionBB} and \eqref{eq:DispersionLPS} are small. A basis of degree two is therefore the smallest useful choice.
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{Figures/Dispersion-BB-M3}
+  % relative error: \includegraphics[width=\textwidth]{Figures/Dispersion-BB-M3-rel}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ of BB-PD for $m = 3$: longitudinal (top) and transverse (bottom) waves, full (left) and reduced (right) rules.}
+  \label{fig:DispersionM3}
+\end{figure}
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{Figures/Dispersion-BB-M4}
+  % relative error: \includegraphics[width=\textwidth]{Figures/Dispersion-BB-M4-rel}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ of BB-PD for $m = 4$, arranged as in Fig.~\ref{fig:DispersionM3}.}
+  \label{fig:DispersionM4}
+\end{figure}
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{Figures/Dispersion-BB-M5}
+  % relative error: \includegraphics[width=\textwidth]{Figures/Dispersion-BB-M5-rel}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ of BB-PD for $m = 5$, arranged as in Fig.~\ref{fig:DispersionM3}.}
+  \label{fig:DispersionM5}
+\end{figure}
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{Figures/Dispersion-BB-M6}
+  % relative error: \includegraphics[width=\textwidth]{Figures/Dispersion-BB-M6-rel}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ of BB-PD for $m = 6$, arranged as in Fig.~\ref{fig:DispersionM3}.}
+  \label{fig:DispersionM6}
+\end{figure}
+%
+
+For the standard scheme, $e_{\omega}$ is positive at every wavenumber: the scheme underestimates the frequency. The ranking of the rules is the same for BB-PD and LPS (Table~\ref{table:DispersionSummary}). For the standard scheme, the errors of the two models differ by less than $4\%$. The Q2 and Q2-R rules are somewhat more accurate for LPS than for BB-PD, mainly for longitudinal waves. The weights were built with the BB-PD factor $1/r^{2}$ in mind, but they serve the LPS integrals, which contain $\underline{\omega}(r)/r^{2}$, at least as well.
+%
+\begin{table}
+  \centering
+  \small
+  \caption{Mean normalized dispersion error $|e_{\omega}|/c_{0}$ [$\mathrm{m}^{-1}$] over $0 < k \leq \pi / \delta$, with $\delta = 1 \unit{mm}$, for longitudinal (L) and transverse (T) waves. The standard scheme is the same for full and reduced columns.}
+  \label{table:DispersionSummary}
+  \begin{tabular}{cccccccccccc}
+    \toprule
+    & & \multicolumn{5}{c}{BB-PD} & \multicolumn{5}{c}{LPS} \\
+    \cmidrule(lr){3-7} \cmidrule(lr){8-12}
+    $m$ & wave & standard & Q0 & Q2 & Q0-R & Q2-R & standard & Q0 & Q2 & Q0-R & Q2-R \\
+    \midrule
+    \multirow{2}{*}{$3$} & L & $92.7$  & $238.8$ & $45.4$ & $319.7$ & $9.9$  & $92.0$  & $230.3$ & $33.1$ & $323.3$ & $7.1$ \\
+                         & T & $22.7$  & $166.5$ & $10.1$ & $269.8$ & $9.4$  & $21.9$  & $161.2$ & $9.8$  & $261.2$ & $9.1$ \\
+    \multirow{2}{*}{$4$} & L & $106.0$ & $482.1$ & $29.1$ & $570.2$ & $24.6$ & $106.8$ & $483.1$ & $21.2$ & $613.7$ & $16.1$ \\
+                         & T & $57.2$  & $314.0$ & $16.4$ & $419.2$ & $29.6$ & $55.4$  & $304.1$ & $15.9$ & $405.9$ & $28.7$ \\
+    \multirow{2}{*}{$5$} & L & $80.8$  & $612.4$ & $23.0$ & $396.1$ & $25.7$ & $81.0$  & $621.5$ & $17.3$ & $388.5$ & $20.6$ \\
+                         & T & $41.5$  & $380.9$ & $2.9$  & $246.1$ & $14.1$ & $40.2$  & $368.9$ & $2.8$  & $238.2$ & $13.6$ \\
+    \multirow{2}{*}{$6$} & L & $51.8$  & $699.5$ & $18.0$ & $656.5$ & $18.6$ & $51.3$  & $715.5$ & $14.1$ & $670.3$ & $14.5$ \\
+                         & T & $21.4$  & $426.8$ & $7.6$  & $391.2$ & $0.1$  & $20.7$  & $413.3$ & $7.3$  & $378.8$ & $0.1$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+%
+
+The reduced Q2-R rules stay below the standard scheme in all cases, while using between $18\%$ and $56\%$ of the family nodes. In some cases Q2-R is even more accurate than the full Q2, for example for longitudinal waves with $m = 3$. This should not be read as a general advantage: the reduced subsets were selected by their dispersion errors (Section~\ref{subsec:ReducedRules}), while the full rules were not. The test is therefore not independent for the reduced rules.
+
+One case breaks the symmetry argument of Section~\ref{subsec:DiscreteDispersion}. For Q2-R with $m = 6$, the T and V errors differ: the mean of $|e_{\omega}|/c_{0}$ is $0.1 \unit{m^{-1}}$ for T but $11.2 \unit{m^{-1}}$ for V. The active subset for this case is therefore not symmetric under the exchange of $y$ and $z$. \todo{Check the reduced pattern for $m = 6$; the selection rule requires full cubic symmetry.}
+
+\subsection{Example~2: Crack branching in a pre-cracked plate}\label{subsec:Example2}
+
+Dynamic crack branching is a standard test for PD fracture models \cite{ha2010studies}. Here it asks whether the reduced rule changes the branching pattern. The plate measures $100 \times 40 \times 5 \unit{mm}$ and has a pre-crack of length $50 \unit{mm}$ along its mid-plane, starting at the left edge (Fig.~\ref{fig:Example2Geometry}). A traction of $\sigma = 12 \unit{MPa}$ acts on the top and bottom faces; it is applied to the boundary nodes only. \todo{Conversion of the traction to a body force, e.g. $\sigma/\Delta x$.}
+%
+\begin{figure}
+  \centering
+  \includegraphics{Figures/Example2-Geometry}
+  \caption{Geometry and loading of Example~2. The pre-crack plane (red; dashed where hidden) passes through the thickness.}
+  \label{fig:Example2Geometry}
+\end{figure}
+%
+
+The grid spacing is $\Delta x = 0.25 \unit{mm}$ in all directions, giving $1{,}355{,}781$ nodes, and the horizon is $\delta = 5 \Delta x$. We run $5000$ steps of $\Delta t = 10 \unit{ns}$. The reduced simulations use Q2-R for $m = 5$, with $92$ active nodes out of $514$.
+
+Figure~\ref{fig:Example2Damage} shows the damage at the mid-plane at the end of the simulation. For both models, the reduced rule reproduces the crack of the standard scheme: the straight segment, the branching point and the two branches. The branches of LPS open at a slightly wider angle than those of BB-PD, with either rule. The reduced rule shortens the run time by $23\%$ for BB-PD and by $21\%$ for LPS (Table~\ref{table:RunTimes}).
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{Figures/Example2-Damage}
+  \caption{Damage at the mid-plane of Example~2 after $5000$ steps ($m = 5$). Top: BB-PD; bottom: LPS; left: standard scheme; right: reduced rule Q2-R.}
+  \label{fig:Example2Damage}
+\end{figure}
+%
+
+\subsection{Example~3: Plate with three pre-cracks}\label{subsec:Example3}
+
+This example has several crack tips that grow at the same time. A square plate of $20 \times 20 \times 4.8 \unit{mm}$ contains three pre-cracks of length $5 \unit{mm}$ that meet at its center (Fig.~\ref{fig:Example3Geometry}). One runs horizontally to the left; the other two run to the right at $\pm 45^{\circ}$. The top and bottom faces move apart with a constant velocity $v = 0.5 \unit{m/s}$, prescribed on the boundary nodes. \todo{Confirm the pre-crack coordinates.}
+%
+\begin{figure}
+  \centering
+  \includegraphics{Figures/Example3-Geometry}
+  \caption{Geometry and loading of Example~3. The velocity $v$ is prescribed on the top and bottom faces. The pre-crack planes (red; dashed where hidden) pass through the thickness.}
+  \label{fig:Example3Geometry}
+\end{figure}
+%
+
+The grid spacing is $\Delta x = 0.1 \unit{mm}$ and the horizon $\delta = 3 \Delta x$. We run $6500$ steps of $\Delta t = 5 \unit{ns}$. The reduced simulations use Q2-R for $m = 3$, with $68$ active nodes out of $122$.
+
+Figure~\ref{fig:Example3Damage} compares the damage at the mid-plane. A crack grows from the left pre-crack to the left edge, and one crack grows from each inclined pre-crack, turning horizontal toward the right edge. The reduced rule reproduces these paths for both models. The run time drops by $23\%$ for BB-PD and by $26\%$ for LPS.
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=0.75\textwidth]{Figures/Example3-Damage}
+  \caption{Damage at the mid-plane of Example~3 after $6500$ steps ($m = 3$), arranged as in Fig.~\ref{fig:Example2Damage}.}
+  \label{fig:Example3Damage}
+\end{figure}
+%
+
+\subsection{Example~4: Plate with two parallel pre-cracks}\label{subsec:Example4}
+
+The last example involves the interaction and coalescence of two cracks. The plate and the material are those of Example~3. It contains two parallel pre-cracks of length $5 \unit{mm}$, inclined at $60^{\circ}$ to the horizontal, with their inner tips $2 \unit{mm}$ apart (Fig.~\ref{fig:Example4Geometry}). The faces move apart with $v = 1 \unit{m/s}$.
+%
+\begin{figure}
+  \centering
+  \includegraphics{Figures/Example4-Geometry}
+  \caption{Geometry and loading of Example~4, shown as in Fig.~\ref{fig:Example3Geometry}.}
+  \label{fig:Example4Geometry}
+\end{figure}
+%
+
+The grid is that of Example~3, with $\delta = 4 \Delta x$. We run $3500$ steps of $\Delta t = 5 \unit{ns}$. The reduced simulations use Q2-R for $m = 4$, with $116$ active nodes out of $256$.
+
+In Fig.~\ref{fig:Example4Damage}, the inner tips of the two pre-cracks join through a short crack near the center of the plate. The outer tips grow toward the left and right edges. Again, the reduced rule reproduces the crack paths of the standard scheme for both models. The run time drops by $21\%$ for BB-PD and by $23\%$ for LPS.
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=0.75\textwidth]{Figures/Example4-Damage}
+  \caption{Damage at the mid-plane of Example~4 after $3500$ steps ($m = 4$), arranged as in Fig.~\ref{fig:Example2Damage}.}
+  \label{fig:Example4Damage}
+\end{figure}
+%
+
+\subsection{Run times}\label{subsec:RunTimes}
+
+Table~\ref{table:RunTimes} collects the run times of Examples~2--4. The reduced rule saves between $21\%$ and $26\%$ in all six cases. The saving is much smaller than the reduction in active nodes, which ranges from $44\%$ for $m = 3$ to $82\%$ for $m = 5$. We attribute the difference to work that does not shrink with the number of active nodes, such as the nodes near surfaces and cracks that keep the standard scheme. \todo{Profile one run to confirm where the remaining time is spent.} LPS takes about three times longer than BB-PD. A likely reason is the extra loop over the family for the dilatation in every step.
+%
+\begin{table}
+  \centering
+  \caption{Run times of the fracture examples with the standard scheme and the reduced rule Q2-R.}
+  \label{table:RunTimes}
+  \begin{tabular}{cccccc}
+    \toprule
+    example & $m$ & model & standard [s] & Q2-R [s] & saving \\
+    \midrule
+    \multirow{2}{*}{2} & \multirow{2}{*}{5} & BB-PD & $3587.2$  & $2767.4$ & $22.9\%$ \\
+                       &                    & LPS   & $11287.9$ & $8972.7$ & $20.5\%$ \\
+    \multirow{2}{*}{3} & \multirow{2}{*}{3} & BB-PD & $1837.7$  & $1414.1$ & $23.1\%$ \\
+                       &                    & LPS   & $5722.6$  & $4239.8$ & $25.9\%$ \\
+    \multirow{2}{*}{4} & \multirow{2}{*}{4} & BB-PD & $3749.3$  & $2959.0$ & $21.1\%$ \\
+                       &                    & LPS   & $11984.4$ & $9235.9$ & $22.9\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+%
+
+The fracture comparisons have limits. Agreement is judged by eye from damage maps at the mid-plane, and the reference is the standard scheme, not experiments or a converged solution. A quantitative measure, such as the branching point or the crack length over time, would strengthen the comparison.
+
+
+\section{Conclusions}\label{sec:Conclusions}
+
+We constructed quadrature rules for complete spherical horizons on the uniform grid of meshfree PD. The weights are positive and follow from exactness conditions with a minimum-norm choice, as in the earlier 2D rules. The new element is the basis, in which each monomial is divided by the squared bond length. This factor appears in the PD force when the bond direction is not linearized. Reduced rules assign weights to a symmetric subset of the family only, and the same weights serve BB-PD and the LPS model without change.
+
+The tests show that the basis matters more than the degree of polynomial exactness. A Cartesian basis of degree two was not uniformly better than the standard scheme, even on functions of the PD type. With the modified basis of degree two, the dispersion errors of both models were smaller than those of the standard scheme, in full and reduced form. This held for all horizon ratios from three to six. With degree zero they were larger. In three 3D fracture problems, the reduced rules reproduced the crack paths of the standard scheme for both models. They saved about a fifth to a quarter of the run time.
+
+The rules cover complete horizons only, so nodes near surfaces and cracks still use the standard scheme. The reduced subsets were found by trial and error and selected by the same dispersion test used to assess them. A systematic search for subsets, rules for incomplete horizons in 3D, and quantitative crack-path measures are the next steps.
+
+
+\section*{Acknowledgments}
+
+The first and last authors were supported by the Iran National Science Foundation (INSF) under Grant No.~40505787.
+
+
+\section*{Declaration of competing interest}
+
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+
+\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+
+During the preparation of this work the authors used a generative AI tool to draft and edit the text and to prepare figures. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the publication.
+
+
+\section*{Data availability}
+
+The quadrature points and weights are available at \url{https://github.com/mossaiby/PDKernelQuadrature}. Other data will be made available on request.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{main}
+
+\end{document}

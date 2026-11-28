@@ -1,0 +1,64 @@
+# insf-1: terms and symbols
+
+Use one term per concept throughout the paper.
+
+## Terms
+
+| term | meaning | avoid |
+|---|---|---|
+| horizon | radius delta of the neighborhood; also the ball S itself | "support", "influence radius" |
+| family | discrete set F_i of nodes j != i whose cells overlap the horizon | "neighbor list" in prose |
+| complete horizon | horizon fully inside the body, no broken bonds | "full neighborhood" |
+| standard scheme | meshfree nodal sum with the distance-based beta of Silling and Askari | "conventional method" |
+| quadrature rule / rule | set of weights w_i on the family | "quadrature" alone for the method |
+| reduced rule | rule with nonzero weights on a symmetric subset of the family | "sparse quadrature" |
+| modified basis | Cartesian monomials divided by r^2 | "singular basis" |
+| horizon ratio | m = delta / dx | "m-ratio" |
+| BB-PD, PMB | bond-based PD, prototype microelastic brittle model | |
+| OSB-PD, LPS | ordinary state-based PD, linear peridynamic solid | |
+| L, T, V | longitudinal and the two transverse wave modes | |
+
+## Rule names
+
+| name | basis | degree | nodes |
+|---|---|---|---|
+| Q0 | modified (monomial / r^2) | 0 | whole family |
+| Q2 | modified | 2 | whole family |
+| C2 | Cartesian | 2 | whole family |
+| Q0-R, Q2-R | as Q0, Q2 | 0, 2 | reduced set (68, 116, 92, 462 for m = 3..6) |
+
+## Symbols
+
+| symbol | meaning | unit |
+|---|---|---|
+| x, x_i | reference position, of node i | m |
+| xi = x' - x, xi = norm of it | bond vector, bond length | m |
+| eta | relative displacement u' - u | m |
+| r | distance from the source node (in the quadrature) | m |
+| delta | horizon | m |
+| dx | grid spacing | m |
+| m | horizon ratio delta/dx | - |
+| S | horizon ball (\mathscr{S}) | - |
+| F_i | family of node i (\mathscr{F}_i) | - |
+| V_i | cell volume dx^3 | m^3 |
+| beta_ij | partial-volume factor of the standard scheme | - |
+| w_j | quadrature weight (dimensionless, scaled by V) | - |
+| N | family size (122, 256, 514, 924) | - |
+| c | PMB micromodulus 12E/(pi delta^4) | N/m^6 |
+| s, s0 | bond stretch, critical stretch | - |
+| chi | bond status (1 intact, 0 broken) | - |
+| phi | damage | - |
+| omega (underlined) | influence function exp(-xi^2/delta^2) | - |
+| q | weighted volume | m^5 |
+| theta | dilatation | - |
+| kappa, mu | bulk and shear moduli | Pa |
+| E, nu | Young's modulus, Poisson's ratio | Pa, - |
+| G0 | critical energy release rate | J/m^2 |
+| rho | density | kg/m^3 |
+| k | wavenumber | 1/m |
+| omega | angular frequency | rad/s |
+| c_0 | bar wave speed sqrt(E/rho), used to normalize omega and e_omega | m/s |
+| e_omega | dispersion error omega_exact - omega_num; reported as e_omega/c_0 | rad/s (e_omega/c_0: 1/m) |
+| g_1..g_4 | test integrands | - |
+
+Clash to watch: omega (frequency) vs underlined omega (influence function).

@@ -1,0 +1,37 @@
+# LaTeX build outputs
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.spl
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+*.xdv
+
+# Compiled manuscripts (rebuilt from the sources); figure PDFs stay tracked
+/paper/*.pdf
+# Test builds made while main.pdf is open in a viewer
+/paper/*-check.*
+
+# Raw simulation output (large zip archives, kept locally)
+/archive/
+
+# Automatic backups made when renaming bibliography keys
+/paper/_bibkeys_backup/
+
+# Editor and OS files
+.vscode/
+.idea/
+*~
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store

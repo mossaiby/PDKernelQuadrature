@@ -1,0 +1,77 @@
+% Example 4: square plate with two parallel pre-cracks at 60 degrees, velocity v on the top and
+% bottom faces (oblique 3D view from the upper left). Plate 20 x 20 x 4.8 mm, centred at the
+% origin in x and y; z in [0, t] toward the viewer, front face z = t. Pre-cracks (5 mm, through
+% the thickness, red outlines, solid on the front face, dashed inside):
+%   lower-left (-3.5,-4.33)-(-1,0), upper-right (1,0)-(3.5,4.33).
+% Pre-cracks: 5 mm long at 60 degrees, inner tips 2 mm apart horizontally (confirmed by the authors).
+% Viewed from the left so that the crack planes do not cover the annotations. Hidden edges dashed.
+% Build: pdflatex Example4-Geometry   Include: \includegraphics{Figures/Example4-Geometry}
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage[lcgreekalpha]{stix2}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,calc}
+\tikzset{
+  >={Stealth[length=2.2mm]},
+  front/.style={draw=black, line width=0.6pt, fill=white},
+  topf/.style={draw=black, line width=0.6pt, fill=gray!18},
+  side/.style={draw=black, line width=0.6pt, fill=gray!35},
+  hidden/.style={draw=black, line width=0.3pt, dash pattern=on 2pt off 1.5pt},
+  crackp/.style={draw=red!80!black, line width=0.8pt, dash pattern=on 3pt off 1.5pt, line join=round},
+  crackv/.style={draw=red!80!black, line width=0.8pt, line cap=round},% visible edge of a crack plane
+  load/.style={->, draw=gray!60!black, line width=0.4pt},
+  loadline/.style={draw=gray!60!black, line width=0.4pt},
+  dim/.style={<->, >={Latex[length=1.6mm]}, line width=0.4pt},
+  ext/.style={line width=0.3pt, gray},
+  tarrow/.style={->, >={Latex[length=1.6mm]}, line width=0.4pt},
+}
+\newcommand{\unit}[1]{\,\mathrm{#1}}
+\begin{document}
+\begin{tikzpicture}[x={(0.3cm,0cm)}, y={(0cm,0.3cm)}, z={({0.6*0.3*cos(35)*1cm},{-0.6*0.3*sin(35)*1cm})}] % 1 unit = 1 mm
+  \def\T{4.8}
+  % hidden edges
+  \draw[hidden] (10,-10,0) -- (-10,-10,0);
+  \draw[hidden] (10,-10,0) -- (10,10,0);
+  \draw[hidden] (10,-10,0) -- (10,-10,\T);
+  % visible faces
+  \draw[topf] (-10,10,\T) -- (10,10,\T) -- (10,10,0) -- (-10,10,0) -- cycle;
+  \draw[side] (-10,-10,\T) -- (-10,-10,0) -- (-10,10,0) -- (-10,10,\T) -- cycle;
+  \draw[front] (-10,-10,\T) rectangle (10,10,\T);
+  % pre-crack planes (through the thickness)
+  \foreach \p/\q in {{-3.5,-4.33}/{-1,0}, {1,0}/{3.5,4.33}} {
+    \draw[crackp] (\q,\T) -- (\q,0) -- (\p,0) -- (\p,\T);
+    \draw[crackv] (\p,\T) -- (\q,\T);% front-face edge
+  }
+  % prescribed velocity on the top and bottom faces
+  \foreach \x in {-10,-8,...,10} {
+    \draw[load] (\x,10,\T/2) -- (\x,12.5,\T/2);
+    \draw[load] (\x,-10,\T) -- (\x,-12.5,\T);
+  }
+  \draw[loadline] (-10,12.5,\T/2) -- (10,12.5,\T/2);
+  \draw[loadline] (-10,-12.5,\T) -- (10,-12.5,\T);
+  \node[above] at (0,12.5,\T/2) {$v$};
+  \node[below] at (0,-12.5,\T) {$v$};
+  % crack annotations on the (white) front face: tip gap below, angle at the right crack
+  \draw[ext] (-1,0,\T) -- (-1,-2.3,\T); \draw[ext] (1,0,\T) -- (1,-2.3,\T);
+  \draw[dim] (-1,-1.8,\T) -- (1,-1.8,\T);
+  \node[right, inner sep=1.5pt] at (1.2,-1.8,\T) {$2\unit{mm}$};
+  \draw[ext] (1,0,\T) -- (4.4,0,\T);
+  \draw ($(1,0,\T)+(1.9,0,0)$) arc (0:60:{1.9*0.3cm});
+  \node[right, inner sep=1pt] at ($(1,0,\T)+(2.5,0.9,0)$) {$60^{\circ}$};
+  % dimensions: width below, height right, thickness at the bottom-left edge
+  \draw[ext] (-10,-12.5,\T) -- (-10,-16.5,\T); \draw[ext] (10,-12.5,\T) -- (10,-16.5,\T);
+  \draw[dim] (-10,-16,\T) -- node[below, inner sep=2pt] {$20\unit{mm}$} (10,-16,\T);
+  \draw[ext] (10,-10,\T) -- (13.5,-10,\T); \draw[ext] (10,10,\T) -- (13.5,10,\T);
+  \draw[dim] (13,-10,\T) -- node[right] {$20\unit{mm}$} (13,10,\T);
+  % (small dimension: arrows point inward from outside, label at the end of the line)
+  \draw[ext] (-10,-10,\T) -- (-14,-10,\T); \draw[ext] (-10,-10,0) -- (-14,-10,0);
+  \draw[tarrow] (-13.5,-10,\T+4) -- (-13.5,-10,\T);
+  \draw[tarrow] (-13.5,-10,-4.5) -- (-13.5,-10,0);
+  \node[left, inner sep=2pt] at (-13.5,-10,-4.5) {$4.8\unit{mm}$};
+  % axes
+  \begin{scope}[shift={(15,-19,0)}]
+    \draw[->, line width=0.4pt] (0,0,0) -- (3,0,0) node[right, inner sep=1pt] {$x$};
+    \draw[->, line width=0.4pt] (0,0,0) -- (0,3,0) node[above, inner sep=1pt] {$y$};
+    \draw[->, line width=0.4pt] (0,0,0) -- (0,0,4) node[below right, inner sep=1pt] {$z$};
+  \end{scope}
+\end{tikzpicture}
+\end{document}
