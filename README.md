@@ -28,6 +28,9 @@ paper/
     *.pdf, *.eps         built figures, used by main.tex
     data/dispersion/     dispersion errors, BB and OSB, m = 3..6, L/T/V waves, full and reduced rules
     data/damage/         damage fields of Examples 2-4, standard and reduced rules
+quadrature/               supplementary data: points and weights of the Q0 and Q2 rules, full and
+                          reduced, m = 3..6 (tables, CSV, JSON), the Python code that derives
+                          them and a check script; see its README
 draft-v0/                the authors' first draft, kept for reference
 ```
 
@@ -69,6 +72,4 @@ damage on the mid-thickness plane; the first line names the source run.
 
 ## Still to do
 
-- Add the points and weights of the Q0 and Q2 rules (full and reduced, m = 3 to 6); the paper
-  states that they are available here.
 - Make the repository public once the paper is accepted.

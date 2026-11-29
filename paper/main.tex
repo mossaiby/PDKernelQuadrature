@@ -264,7 +264,7 @@ We therefore build the singular factor into the basis. With $r = \|\mathbf{x}\|$
   \phi(\mathbf{x}) = \frac{x^{\alpha} y^{\beta} z^{\gamma}}{r^{2}}, \qquad \alpha + \beta + \gamma \leq n,
 \end{equation}
 %
-where $\alpha$, $\beta$ and $\gamma$ are nonnegative integers and $n$ is the degree of the basis. For $n = 0$ the basis is the single function $1/r^{2}$; for $n = 2$ it has ten functions. We call the resulting rules Q0 and Q2. For comparison, C2 denotes the rule built from the ten Cartesian monomials of degree up to two, without the factor $1/r^{2}$.
+where $\alpha$, $\beta$ and $\gamma$ are nonnegative integers and $n$ is the degree of the basis. For $n = 0$ the basis is the single function $1/r^{2}$; for $n = 2$ it has ten functions. We call the resulting rules Q0 and Q2. For comparison, C2 denotes the rule built from the ten Cartesian monomials of degree up to two, without the factor $1/r^{2}$. Its basis is regular at the source node, so C2 also uses the source node as a quadrature point.
 
 The functions \eqref{eq:ModifiedBasis} are singular at the source node, but this causes no difficulty. The source node is not a quadrature point, and the singularity is integrable in 3D because the volume element contributes a factor $r^{2}$. In spherical coordinates, the exact integrals on the right-hand side of \eqref{eq:ExactnessConditions} separate:
 %
@@ -279,10 +279,10 @@ where $\mathbb{S}^{2}$ is the unit sphere and $\mathbf{n} = \langle n_{1}, n_{2}
 We compare the standard scheme, C2 and Q2 for $m = 3$. Table~\ref{table:WeightsM3} lists the normalized weights of C2 and Q2 by distance from the source node. All weights are positive, and none of the constraints in \eqref{eq:Optimization} is active. Each set therefore depends on the distance $r$ only:
 %
 \begin{equation}\label{eq:WeightsM3}
-  \bar{w}^{\mathrm{C2}}(r) = 1.20615 - 0.04980 \left( \frac{r}{\Delta x} \right)^{2}, \qquad \bar{w}^{\mathrm{Q2}}(r) = 0.45104 + 1.94869 \left( \frac{\Delta x}{r} \right)^{2},
+  \bar{w}^{\mathrm{C2}}(r) = 1.20615 - 0.04980 \left( \frac{r}{\Delta x} \right)^{2}, \qquad \bar{w}^{\mathrm{Q2}}(r) = 0.45103 + 1.94871 \left( \frac{\Delta x}{r} \right)^{2},
 \end{equation}
 %
-to within $10^{-11}$ of the computed values. Both forms follow from the row-space property of Section~\ref{subsec:Sphere}. The Q2 weights grow toward the source node, where the integrand is largest, while the C2 weights decrease only slightly with distance.
+where the coefficients are rounded to five decimals; the computed weights follow these forms to round-off. Both forms follow from the row-space property of Section~\ref{subsec:Sphere}. The Q2 weights grow toward the source node, where the integrand is largest, while the C2 weights decrease only slightly with distance.
 %
 \begin{table}
   \centering
@@ -292,14 +292,15 @@ to within $10^{-11}$ of the computed values. Both forms follow from the row-spac
     \toprule
     representative node & $r / \Delta x$ & no.\ of nodes & C2 & Q2 \\
     \midrule
-    $\langle 1, 0, 0 \rangle$ & $1$          & $6$  & $1.15635$ & $2.39973$ \\
-    $\langle 1, 1, 0 \rangle$ & $\sqrt{2}$   & $12$ & $1.10655$ & $1.42538$ \\
+    $\langle 0, 0, 0 \rangle$ & $0$          & $1$  & $1.20615$ & -- \\
+    $\langle 1, 0, 0 \rangle$ & $1$          & $6$  & $1.15635$ & $2.39974$ \\
+    $\langle 1, 1, 0 \rangle$ & $\sqrt{2}$   & $12$ & $1.10655$ & $1.42539$ \\
     $\langle 1, 1, 1 \rangle$ & $\sqrt{3}$   & $8$  & $1.05675$ & $1.10060$ \\
     $\langle 2, 0, 0 \rangle$ & $2$          & $6$  & $1.00695$ & $0.93821$ \\
     $\langle 2, 1, 0 \rangle$ & $\sqrt{5}$   & $24$ & $0.95715$ & $0.84077$ \\
     $\langle 2, 1, 1 \rangle$ & $\sqrt{6}$   & $24$ & $0.90734$ & $0.77582$ \\
     $\langle 2, 2, 0 \rangle$ & $\sqrt{8}$   & $12$ & $0.80774$ & $0.69462$ \\
-    $\langle 3, 0, 0 \rangle$, $\langle 2, 2, 1 \rangle$ & $3$ & $30$ & $0.75794$ & $0.66756$ \\
+    $\langle 3, 0, 0 \rangle$, $\langle 2, 2, 1 \rangle$ & $3$ & $30$ & $0.75794$ & $0.66755$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -344,7 +345,7 @@ The modified basis is motivated by the BB-PD force, but the rules can integrate 
 The rules hold only for complete horizons. Near free surfaces and pre-cracks, we use the standard scheme \eqref{eq:Beta}. Before time stepping begins, each node is assigned to one of the two schemes: nodes with a complete horizon use the proposed rule, and the others use the standard scheme. A horizon stops being complete when one of its bonds breaks. The node then switches to the standard scheme for the rest of the simulation.
 
 \begin{remark}\label{remark:WeightsData}
-The points and weights of the Q0 and Q2 rules for $m = 3$ to $6$, both full and reduced, are available at \url{https://github.com/mossaiby/PDKernelQuadrature}\todo{The repository is private and does not hold the points and weights yet; add them and make it public before submission.}. They can be used directly in an existing implementation of the standard scheme.
+The points and weights of the Q0 and Q2 rules for $m = 3$ to $6$, both full and reduced, are available at \url{https://github.com/mossaiby/PDKernelQuadrature}\todo{The repository is private; make it public before submission.}. The folder \texttt{quadrature} holds them as tables and in CSV and JSON format, with the Python code that derives them. They can be used directly in an existing implementation of the standard scheme.
 \end{remark}
 
 
