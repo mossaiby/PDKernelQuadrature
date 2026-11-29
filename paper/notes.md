@@ -121,7 +121,7 @@ Q2. Origin. With the source node excluded, the integrand is never evaluated at r
 Q3. Incomplete neighborhoods. Near free surfaces and cracks, which weights are used in the
     fracture examples: standard beta scheme, or the extended WLS of the 2D paper?
     Are broken bonds simply dropped from the quadrature sum (weights not recomputed)?
-Q4. Reduced rules. How were the active nodes chosen (68, 116, 92, 462 for m = 3..6)? Why
+Q4. Reduced rules. How were the active nodes chosen (68, 116, 92, 458 for m = 3..6)? Why
     does m = 5 have fewer than m = 4? Is the m = 6 reduced set meant to be asymmetric in y-z?
 Q5. Fracture parameters: critical stretch s0 (or energy release rate G0), Poisson's ratio
     for OSB, influence function omega, damping, boundary layers for the velocity BCs, pre-crack

@@ -25,7 +25,7 @@ Use one term per concept throughout the paper.
 | Q0 | modified (monomial / r^2) | 0 | whole family |
 | Q2 | modified | 2 | whole family |
 | C2 | Cartesian | 2 | whole family |
-| Q0-R, Q2-R | as Q0, Q2 | 0, 2 | reduced set (68, 116, 92, 462 for m = 3..6) |
+| Q0-R, Q2-R | as Q0, Q2 | 0, 2 | reduced set (68, 116, 92, 458 for m = 3..6) |
 
 ## Symbols
 
