@@ -40,10 +40,12 @@ breaking and damage. Q0-R and Q2-R use the same reduced node set for a given m.
 
 | file | contents |
 |---|---|
-| `weights-tables.md` | human-readable: one table per node set, one row per symmetry class, weights to 10 decimals |
+| `weights-tables.pdf` | human-readable: one table per node set, one row per symmetry class, weights to 10 decimals |
+| `weights-tables.tex` | LaTeX source of the PDF (build with `pdflatex weights-tables`, twice) |
+| `weights-tables.md` | the same tables in Markdown, readable on GitHub |
 | `csv/Full-M<m>.csv`, `csv/Reduced-M<m>.csv` | machine-readable: one row per node, columns `a,b,c,w_Q0,w_Q2` (full double precision) |
 | `quadrature-rules.json` | machine-readable: all 8 node sets, each with `nodes` (list of `[a, b, c]`) and `weights.Q0`, `weights.Q2` |
-| `derive_rules.py` | derives all rules from scratch and writes the three files above (Python 3 with numpy) |
+| `derive_rules.py` | derives all rules from scratch and writes the CSV, JSON, Markdown and LaTeX files above (Python 3 with numpy) |
 | `check_rules.py` | checks every rule (Python 3, standard library only): node sets, cube symmetry, positivity, exactness |
 | `source/Coeffs_3D_github.nb` | Mathematica notebook with the rules as computed by the authors (weights to about 5 decimals) |
 | `source/notebook-weights.json` | the nodes and weights of the notebook, extracted as they are, for comparison |
@@ -62,7 +64,8 @@ It then averages the weights over each symmetry class, which only removes round-
 of class representatives, since the authors chose them by trial and error.
 
 ```
-python derive_rules.py     # derive, write csv/, quadrature-rules.json, weights-tables.md
+python derive_rules.py     # derive, write csv/, quadrature-rules.json, weights-tables.md and .tex
+pdflatex weights-tables    # build the PDF (run twice for the table references)
 python check_rules.py      # check the written rules (no numpy needed)
 ```
 

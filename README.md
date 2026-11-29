@@ -14,6 +14,36 @@ on a symmetric subset of the family only. The same weights serve the bond-based 
 the ordinary state-based linear peridynamic solid (OSB in the file names). The rules are tested on
 the dispersion of plane waves and on three dynamic fracture problems in 3D.
 
+## Quadrature weights
+
+The points and weights of all rules are in [`quadrature/`](quadrature/): Q0 and Q2, full and
+reduced, for horizon-to-spacing ratios m = δ/Δx = 3, 4, 5 and 6.
+
+| to | use |
+|---|---|
+| read the weights | [`weights-tables.pdf`](quadrature/weights-tables.pdf) (LaTeX source [`weights-tables.tex`](quadrature/weights-tables.tex)) or [`weights-tables.md`](quadrature/weights-tables.md): one table per node set, one row per symmetry class |
+| load them in a code | [`csv/Full-M<m>.csv`, `csv/Reduced-M<m>.csv`](quadrature/csv/): one row per node, columns `a,b,c,w_Q0,w_Q2`; or [`quadrature-rules.json`](quadrature/quadrature-rules.json): all rules in one file |
+| derive them | [`derive_rules.py`](quadrature/derive_rules.py) (Python 3 with numpy) |
+| check them | [`check_rules.py`](quadrature/check_rules.py) (Python 3, standard library only) |
+
+Conventions: the node offsets ⟨a, b, c⟩ are integers in units of the grid spacing Δx, relative to the
+source node, which is not a quadrature point itself. The weights are normalized by the cell volume:
+multiply them by Δx³. In a code that uses the standard meshfree scheme, replace the factor
+β_ij V_j of each node j in a complete horizon by its weight w_j. Nodes of a family that are missing
+from a reduced set have zero weight. For example, in Python:
+
+```python
+import json
+rules = {r["name"]: r for r in json.load(open("quadrature/quadrature-rules.json"))["rules"]}
+rule = rules["Reduced-M4"]                       # Full-M3 ... Full-M6, Reduced-M3 ... Reduced-M6
+dx = 0.25e-3
+for (a, b, c), w in zip(rule["nodes"], rule["weights"]["Q2"]):
+    xi = (a * dx, b * dx, c * dx)                # bond vector to the family node
+    w_j = w * dx ** 3                            # replaces beta_ij V_j
+```
+
+See [`quadrature/README.md`](quadrature/README.md) for how the weights are derived and checked.
+
 ## Contents
 
 ```
@@ -29,8 +59,8 @@ paper/
     data/dispersion/     dispersion errors, BB and OSB, m = 3..6, L/T/V waves, full and reduced rules
     data/damage/         damage fields of Examples 2-4, standard and reduced rules
 quadrature/               supplementary data: points and weights of the Q0 and Q2 rules, full and
-                          reduced, m = 3..6 (tables, CSV, JSON), the Python code that derives
-                          them and a check script; see its README
+                          reduced, m = 3..6 (PDF and Markdown tables, CSV, JSON), the Python
+                          code that derives them and a check script; see its README
 draft-v0/                the authors' first draft, kept for reference
 ```
 
