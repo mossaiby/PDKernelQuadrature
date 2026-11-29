@@ -2,7 +2,7 @@
 
 Source: draft `main.tex` from `archive/insf_1.zip` (untouched copy in `draft-v0/`).
 Target: Computers and Mathematics with Applications (elsarticle 3p, 10pt).
-Authors: Mahsa Sotudeh (UI), Arman Shojaei (Hereon), Farshid Mossaiby (UI, corresponding).
+Authors: Mahsa Sotudeh (UI), Farshid Mossaiby (UI, corresponding).
 Funding: INSF grant 40505787 (first and last authors).
 
 ## Argument sheet

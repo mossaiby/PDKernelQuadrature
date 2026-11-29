@@ -3,7 +3,7 @@
 Manuscript, figures and data for the paper
 
 > **Kernel-adapted quadratures with reduced integration for three-dimensional peridynamics**
-> M. Sotudeh, A. Shojaei, F. Mossaiby (corresponding author)
+> M. Sotudeh, F. Mossaiby (corresponding author)
 > Target journal: *Computers & Mathematics with Applications* (Elsevier)
 
 The paper builds quadrature rules for complete spherical horizons on the uniform grid, as a
