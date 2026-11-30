@@ -1,6 +1,6 @@
 # insf-1: argument sheet and outline
 
-Source: draft `main.tex` from `archive/insf_1.zip` (untouched copy in `draft-v0/`).
+Source: draft `main.tex` from `archive/insf_1.zip`.
 Target: Computers and Mathematics with Applications (elsarticle 3p, 10pt).
 Authors: Mahsa Sotudeh (UI), Farshid Mossaiby (UI, corresponding).
 Funding: INSF grant 40505787 (acknowledged for the work as a whole).

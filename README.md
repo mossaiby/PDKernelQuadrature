@@ -61,7 +61,6 @@ paper/
 quadrature/               supplementary data: points and weights of the Q0 and Q2 rules, full and
                           reduced, m = 3..6 (PDF and Markdown tables, CSV, JSON), the Python
                           code that derives them and a check script; see its README
-draft-v0/                the authors' first draft, kept for reference
 ```
 
 The raw simulation output (four zip archives, about 67 MB) is not in the repository.
