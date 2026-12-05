@@ -15,7 +15,8 @@ w_i (paper, eqs. DispersionBB, DilatationAmplitude, DispersionLPS; the LPS model
 with J = L (x_J = x) or T (x_J = y). Every integral, q included, uses the rule. Each model and
 influence function uses its own Q2 and Q4 rules from ../quadrature/quadrature-rules.json (BB-PD:
 basis x^a y^b z^c / r^3, LPS: x^a y^b z^c / r^2, both with the influence function built in; the
-weights of LPS Q4 are dispersion-optimal for nu = 1/3, see ../quadrature/family.py). The exact
+weights of LPS Q4 are dispersion-optimal for the Poisson's ratio nu of the LPS material, see
+../quadrature/family.py). The exact
 frequency uses the same formulas with the integrals evaluated by Gauss-Legendre quadrature in
 spherical coordinates. The micromodulus is calibrated so that BB-PD reproduces the dilatational
 wave speed of CCM for nu = 1/4:  c = 3 E / (pi int_0^delta omega(r) r^3 dr).
@@ -31,8 +32,15 @@ Output, one file per model, influence function, node set (full or reduced) and m
 where e = (omega_exact - omega_h) / c0 and w_exact = omega_exact / c0, c0 = sqrt(E / rho), all in
 1/m. Also writes summary.csv with the mean |e| over 0 < k <= pi / delta.
 
-Usage (needs numpy):  python dispersion.py
+Usage (needs numpy):  python dispersion.py [--nu NU]
+
+nu is the Poisson's ratio of the LPS material, default 1/3 (a fraction such as 1/4 or a decimal).
+For another value, only the LPS rules are evaluated: they are read from
+../quadrature/nu-<NU>/quadrature-rules.json (derive them first with select_reduced.py --nu NU and
+derive_rules.py --nu NU), and the results go to ../paper/Figures/data/dispersion/nu-<NU>/.
 """
+import argparse
+import fractions
 import json
 import math
 import os
@@ -44,7 +52,7 @@ OUT = os.path.join(HERE, "..", "paper", "Figures", "data", "dispersion")
 RULES = os.path.join(HERE, "..", "quadrature", "quadrature-rules.json")
 
 DELTA = 1.0e-3            # horizon [m]
-NU_LPS = 1.0 / 3.0        # Poisson's ratio of the LPS material
+NU_LPS = 1.0 / 3.0        # default Poisson's ratio of the LPS material
 NK = 3142                 # wavenumbers 0 ... pi / delta
 M_VALUES = (3, 4, 5, 6)
 RULE_NAMES = ("Q2", "Q4")
@@ -55,10 +63,32 @@ INFLUENCE = {
 }
 
 
+# ---------------------------------------------------------------- Poisson's ratio
+
+def parse_nu(text):
+    """Poisson's ratio from the command line: a fraction (1/4) or a decimal (0.25)."""
+    nu = float(fractions.Fraction(text))
+    if not -1.0 < nu < 0.5:
+        raise ValueError(f"Poisson's ratio {nu} outside (-1, 1/2)")
+    return nu
+
+
+def nu_folder(nu):
+    """Subfolder of the rules and results for Poisson's ratio nu; '' for the default 1/3."""
+    return "" if abs(nu - NU_LPS) < 1e-12 else f"nu-{nu:.6g}"
+
+
+def nu_argument(description):
+    ap = argparse.ArgumentParser(description=description)
+    ap.add_argument("--nu", type=parse_nu, default=NU_LPS,
+                    help="Poisson's ratio of the LPS material, e.g. 1/4 or 0.3 (default 1/3)")
+    return ap.parse_args().nu
+
+
 # ---------------------------------------------------------------- rules
 
-def load_rules():
-    with open(RULES) as f:
+def load_rules(path=RULES):
+    with open(path) as f:
         data = json.load(f)
     rules = {}
     for rule in data["rules"]:
@@ -126,22 +156,25 @@ class ExactIntegrals(Integrals):
 
 # ---------------------------------------------------------------- dispersion relations
 
-def frequencies(I, model, j3):
+def frequencies(I, model, j3, nu=NU_LPS):
     """omega / c0 [1/m] of L and T waves from the integrals I (dict of arrays over k)."""
     if model == "BB":
         c_over_e = 3.0 / (math.pi * j3)
         wl, wt = c_over_e * I["bbL"], c_over_e * I["bbT"]
     else:
-        mu = 1.0 / (2.0 * (1.0 + NU_LPS))           # moduli divided by E
-        kappa = 1.0 / (3.0 * (1.0 - 2.0 * NU_LPS))
+        mu = 1.0 / (2.0 * (1.0 + nu))               # moduli divided by E
+        kappa = 1.0 / (3.0 * (1.0 - 2.0 * nu))
         wl = 30.0 * mu / I["q"] * I["lpsL"] + (kappa - 5.0 * mu / 3.0) * I["th"] ** 2
         wt = 30.0 * mu / I["q"] * I["lpsT"]
     return np.sqrt(np.maximum(wl, 0.0)), np.sqrt(np.maximum(wt, 0.0))
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    rules = load_rules()
+def main(nu=NU_LPS):
+    sub = nu_folder(nu)
+    out = os.path.join(OUT, sub)
+    os.makedirs(out, exist_ok=True)
+    rules = load_rules(os.path.join(os.path.dirname(RULES), sub, "quadrature-rules.json"))
+    models = ("BB", "LPS") if not sub else ("LPS",)
     k = np.linspace(0.0, math.pi / DELTA, NK)
     summary = []
     for oname, omega in INFLUENCE.items():
@@ -150,27 +183,27 @@ def main():
         j3 = float(np.sum(0.5 * DELTA * ww * omega(rr) * rr ** 3))
         exact = ExactIntegrals(omega)
         Iex = exact.at(k)
-        for model in ("BB", "LPS"):
-            exL, exT = frequencies(Iex, model, j3)
+        for model in models:
+            exL, exT = frequencies(Iex, model, j3, nu)
             for m in M_VALUES:
                 dx = DELTA / m
                 Xs, beta = standard_rule(m)
                 Xs = Xs * dx
                 std = frequencies(Integrals(Xs, beta * dx ** 3, omega(np.sqrt((Xs ** 2).sum(1)))).at(k),
-                                  model, j3)
+                                  model, j3, nu)
                 for sname in ("full", "reduced"):
                     X, W = rules[(model, oname, sname, m)]
                     X = X * dx
                     om = omega(np.sqrt((X ** 2).sum(1)))
                     res = {"std": std}
                     for b in RULE_NAMES:
-                        res[b] = frequencies(Integrals(X, W[b] * dx ** 3, om).at(k), model, j3)
+                        res[b] = frequencies(Integrals(X, W[b] * dx ** 3, om).at(k), model, j3, nu)
                     cols = [k]
                     for wave, ex in ((0, exL), (1, exT)):
                         cols += [ex - res[n][wave] for n in ("std",) + RULE_NAMES]
                     cols += [exL, exT]
                     tag = f"{model}-{oname}-{'Full' if sname == 'full' else 'Reduced'}-M{m}"
-                    np.savetxt(os.path.join(OUT, tag + ".csv"), np.column_stack(cols), delimiter=",",
+                    np.savetxt(os.path.join(out, tag + ".csv"), np.column_stack(cols), delimiter=",",
                                fmt="%.10g", header="k,eL_std,eL_Q2,eL_Q4,eT_std,eT_Q2,eT_Q4,wL_exact,wT_exact",
                                comments="")
                     for wave, ex in ((0, exL), (1, exT)):
@@ -178,11 +211,11 @@ def main():
                         row += [float(np.mean(np.abs(ex - res[n][wave])[1:])) for n in ("std",) + RULE_NAMES]
                         summary.append(row)
                         print(*row[:5], *(f"{v:8.2f}" for v in row[5:]))
-    with open(os.path.join(OUT, "summary.csv"), "w", newline="\n") as f:
+    with open(os.path.join(out, "summary.csv"), "w", newline="\n") as f:
         f.write("model,omega,set,m,wave,std,Q2,Q4\n")
         for row in summary:
             f.write(",".join(map(str, row[:5])) + "," + ",".join(f"{v:.6g}" for v in row[5:]) + "\n")
 
 
 if __name__ == "__main__":
-    main()
+    main(nu_argument("Dispersion errors of the standard scheme and the Q2/Q4 rules."))

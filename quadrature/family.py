@@ -19,7 +19,8 @@ one weight per class. Two ways of fixing the weights that the exactness conditio
                        where e_J is the dispersion error of the rule and e_std,J that of the
                        standard scheme, over 0 < k <= pi / delta. The maximum is approached by
                        the p-norm, p = 2, 4, ..., 64. At the wavenumbers where e_std,J changes sign,
-                       the rule error e_J is required to vanish as well.
+                       the rule error e_J is required to vanish as well. The LPS dispersion
+                       relation, and so these weights, depend on the Poisson's ratio nu.
 
 The dispersion relations, the exact frequencies and the standard scheme are those of
 ../dispersion/dispersion.py, which this module imports.
@@ -79,8 +80,8 @@ K_CHECK = np.linspace(0.0, math.pi / dp.DELTA, dp.NK)[1:]     # the wavenumbers 
 
 
 class Family:
-    def __init__(self, model, omega, n, m):
-        self.model, self.omega, self.n, self.m = model, omega, n, m
+    def __init__(self, model, omega, n, m, nu=dp.NU_LPS):
+        self.model, self.omega, self.n, self.m, self.nu = model, omega, n, m, nu
         p = dr.MODELS[model]
         nodes = dr.full_nodes(m)
         self.classes = sorted({dr.class_of(q) for q in nodes}, key=dr.node_key)
@@ -124,7 +125,7 @@ class Family:
         return out
 
     def frequencies(self, I):
-        return dp.frequencies(I, self.model, self.j3)
+        return dp.frequencies(I, self.model, self.j3, self.nu)
 
     def sample(self, k):
         """Per-class dispersion integrals, exact frequencies and standard errors at wavenumbers k."""

@@ -33,7 +33,10 @@ Contribution.
    active nodes generate Z^3 (no zero-energy modes), score s <= 0.5, Q4-R below standard at every k.
    (Decided 2026-12-05, replacing the trial-and-error subsets of A4.)
 3b. LPS Q4 weights are dispersion-optimal (min max_k |e|/|e_std|, w >= 0.1, e = 0 at roots of
-   e_std, nu = 1/3), at the user's request that LPS Q4 be below standard for ALL k (2026-12-05).
+   e_std), at the user's request that LPS Q4 be below standard for ALL k (2026-12-05).
+   The LPS rules (Q4 weights and the reduced subsets) are derived per nu (user, 2026-12-06):
+   nu = 1/3 in quadrature/ (Example 1), nu = 1/4 in quadrature/nu-0.25/ (fracture examples);
+   --nu option of select_reduced.py, derive_rules.py, dispersion.py gives any other nu.
    BB and Q2 keep minimum norm.
 4. Rules for both BB-PD (PMB) and OSB-PD (LPS, Silling et al. 2007), one set per model and omega.
 5. Weights published as ready-to-use tables (supplementary data). [Q7: where]
@@ -47,7 +50,9 @@ Main claim and evidence.
   LPS full: m = 3 factor 3-28; m >= 4 mean error 1e-2 to 1e-6 1/m (fit, not independent).
   Long-wave relative error <= 2e-7 at k = 10/m. Full Q2 mostly worse than standard; Q2-R better
   on average (selection). Two reduced sets = full family (BB gauss Q2 m3, LPS gauss Q4 m3).
-  nu = 1/4: full LPS Q4 still below except gauss m = 3 (16% of k, L); reduced up to 10% of k.
+  nu = 1/4: the nu = 1/3 rules exceed standard (gauss m = 3 full 16% of k, L; reduced up to 10%);
+  the rules derived for nu = 1/4 are below standard at every k in all 16 LPS cases, full and
+  reduced (LPS gauss m = 3 then has a 66-node Q4-R).
   The old "15 of 16" claim used means only; pointwise the old min-norm LPS Q4 was worse at m = 3
   for k*delta > ~2 and for m >= 4 near the roots of e_std.
   Evidence: dispersion/dispersion.py, summary.csv (2026-12-05).

@@ -28,7 +28,7 @@ and n = 2 (Q2) or n = 4 (Q4). The influence function is ω = 1 (`const`) or ω =
 (`gauss`); each model and influence function has its own weights. The conditions leave weights
 free. For BB, and for LPS Q2, they are fixed by the smallest norm. For LPS Q4 they are
 *dispersion-optimal*: every weight is at least 0.1, and the largest ratio of the dispersion error
-to that of the standard scheme over 0 < k ≤ π/δ (longitudinal and transverse waves, ν = 1/3) is
+to that of the standard scheme over 0 < k ≤ π/δ (longitudinal and transverse waves) is
 minimized, with the error required to vanish where that of the standard scheme does. These LPS
 rules have a smaller dispersion error than the standard scheme at every wavenumber. Q4 integrates the linearized
 force of its model exactly for every quadratic displacement field. In a code that uses the standard
@@ -39,6 +39,23 @@ Each reduced rule has its own subset of symmetry classes, one per model, influen
 degree and m, listed in `reduced-sets.json`; the reduced files list the union of the Q2 and Q4
 subsets, and a node outside the subset of a rule has zero weight in that rule. Zero-weight nodes
 do not enter the force sum, but their bonds still count for breaking and damage.
+
+## Poisson's ratio
+
+The LPS dispersion relation depends on Poisson's ratio ν, so the dispersion-optimal LPS Q4 weights,
+and the selection of the LPS reduced subsets, depend on it as well. The files in this folder are
+for ν = 1/3. The folder `nu-0.25/` holds the LPS rules for ν = 1/4 (used in the fracture examples
+of the paper), with the same files. BB-PD fixes ν = 1/4 and its rules do not depend on ν; the LPS
+Q2 weights on the full node set do not either. For another ν, run
+
+```
+python select_reduced.py --nu 0.3    # writes nu-0.3/reduced-sets.json
+python derive_rules.py --nu 0.3      # writes the LPS rules to nu-0.3/
+python check_rules.py nu-0.3
+python ../dispersion/dispersion.py --nu 0.3    # optional: dispersion errors of these rules
+```
+
+`--nu` takes a decimal or a fraction (`--nu 1/4`), with −1 < ν < 1/2.
 
 ## Files
 

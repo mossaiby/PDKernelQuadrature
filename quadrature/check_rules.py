@@ -13,12 +13,15 @@ For every rule it checks that
     ball of radius m, for phi = x^a y^b z^c / r^p with p = 3, 1 <= a + b + c <= n (BB) or p = 2,
     a + b + c <= n (LPS), and n = 2 (Q2) or 4 (Q4); omega = 1 or exp(-r^2 / m^2).
 
-Run from this folder:  python check_rules.py
+Run from this folder:  python check_rules.py [FOLDER]
+FOLDER holds the quadrature-rules.json to check (default: this folder), e.g. nu-0.25 for the LPS
+rules derived with derive_rules.py --nu 1/4.
 """
-import itertools, json, math, os
+import itertools, json, math, os, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
-data = json.load(open(os.path.join(here, "quadrature-rules.json")))
+folder = os.path.join(here, sys.argv[1]) if len(sys.argv) > 1 else here
+data = json.load(open(os.path.join(folder, "quadrature-rules.json")))
 
 OPS = [(p, s) for p in itertools.permutations(range(3)) for s in itertools.product((1, -1), repeat=3)]
 

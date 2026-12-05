@@ -10,6 +10,7 @@
   "const": "omega = 1",
   "gauss": "omega = exp(-r^2 / delta^2)"
  },
+ "nu": 0.3333333333333333,
  "rules": [
   {
    "name": "BB-const-Full-M3",
