@@ -161,7 +161,7 @@ For BB-PD in 3D, the critical stretch follows from the critical energy release r
   s_{0} = \sqrt{\frac{2 G_{0}}{\pi c \int_{0}^{\delta} \underline{\omega}(\xi) \, \xi^{4} \, \mathrm{d}\xi}},
 \end{equation}
 %
-which reduces to $s_{0} = \sqrt{5 G_{0} / (9 \kappa \delta)}$ for $\underline{\omega} = 1$.\todo{Check that the fracture code computes $c$ and $s_{0}$ with the Gaussian influence function as in \eqref{eq:Micromodulus} and \eqref{eq:CriticalStretch}.}
+which reduces to $s_{0} = \sqrt{5 G_{0} / (9 \kappa \delta)}$ for $\underline{\omega} = 1$.
 %
 The damage at a point is the fraction of its family volume that has lost its bonds:
 %
@@ -191,7 +191,7 @@ The force state of the LPS model in 3D is \cite{silling2007peridynamic}:
 %
 where $\mu$ is the shear modulus. The first term carries the volumetric response and the second the deviatoric one. Unlike BB-PD, the model reproduces any Poisson's ratio in $(-1, 1/2)$.
 
-The weighted volume and the dilatation are integrals over the family, just like the force in \eqref{eq:EquationOfMotion}. An OSB-PD step therefore evaluates two nested families of integrals, and the accuracy of all of them depends on the quadrature. Unlike the PMB force, \eqref{eq:LPSForceState} does not divide the extension by the bond length. Linearized, its deviatoric part is $(15 \mu / q) \, \underline{\omega}(\xi) \, (\mathbf{\xi} \otimes \mathbf{\xi} / \xi^{2}) \, \mathbf{\eta}$, with one inverse power of $\xi$ fewer than \eqref{eq:PMBLinear}. The integrands of $q$ and $\theta$ in \eqref{eq:WeightedVolumeDilatation} are regular, and $\underline{\omega} \xi^{2} = \underline{\omega} \xi^{4} / \xi^{2}$ has the same form. Damage and bond breaking follow \eqref{eq:BondStatus} and \eqref{eq:Damage}, as in BB-PD, and the critical stretch is obtained from $G_{0}$ through the same relation \eqref{eq:CriticalStretch}.
+The weighted volume and the dilatation are integrals over the family, just like the force in \eqref{eq:EquationOfMotion}. An OSB-PD step therefore evaluates two nested families of integrals, and the accuracy of all of them depends on the quadrature. Unlike the PMB force, \eqref{eq:LPSForceState} does not divide the extension by the bond length. Linearized, its deviatoric part is $(15 \mu / q) \, \underline{\omega}(\xi) \, (\mathbf{\xi} \otimes \mathbf{\xi} / \xi^{2}) \, \mathbf{\eta}$, with one inverse power of $\xi$ fewer than \eqref{eq:PMBLinear}. The integrands of $q$ and $\theta$ in \eqref{eq:WeightedVolumeDilatation} are regular, and $\underline{\omega} \xi^{2} = \underline{\omega} \xi^{4} / \xi^{2}$ has the same form. The weighted volume is a property of the reference configuration \cite{silling2007peridynamic}. We compute it once, before time stepping, over the bonds that remain after the pre-cracks are introduced, and keep it fixed when bonds break, as Peridigm does \cite{parks2012peridigm}. Broken bonds enter only through $\chi$, in $\theta$ and in \eqref{eq:LPSForceState}. Damage and bond breaking follow \eqref{eq:BondStatus} and \eqref{eq:Damage}, as in BB-PD, and the critical stretch is obtained from $G_{0}$ through the same relation \eqref{eq:CriticalStretch}.
 
 \subsection{The standard scheme}\label{subsec:StandardScheme}
 
@@ -366,10 +366,10 @@ The C2 rule is not uniformly better than the standard scheme. It reduces the err
 
 Each model uses the rules derived with its own power $p$ and its own influence function. In BB-PD, the rule integrates the force in \eqref{eq:EquationOfMotion}. In LPS, the same rule integrates the force, the weighted volume and the dilatation in \eqref{eq:WeightedVolumeDilatation}. In \eqref{eq:DiscreteEOM}, the factor $\beta_{ij} V_{j}$ is replaced by the weight $w_{j}$ of the node, and the influence function is evaluated at the node as before. The weights are computed once, before the simulation, so the cost of a step does not depend on the basis.
 
-The rules hold only for complete horizons. Near free surfaces and pre-cracks, we use the standard scheme \eqref{eq:Beta}. Before time stepping begins, each node is assigned to one of the two schemes: nodes with a complete horizon use the proposed rule, and the others use the standard scheme. A horizon stops being complete when one of its bonds breaks. The node then switches to the standard scheme for the rest of the simulation.
+The rules hold only for complete horizons. Near free surfaces and pre-cracks, we use the standard scheme \eqref{eq:Beta}. Before time stepping begins, each node is assigned to one of the two schemes: nodes with a complete horizon use the proposed rule, and the others use the standard scheme. A horizon stops being complete when one of its bonds breaks. The node then switches to the standard scheme for the rest of the simulation. A node that uses the rule still tests every bond of its family for breaking, including the bonds to nodes with zero weight; only its force sums skip those nodes. For LPS, the weighted volume of a node is the sum of the scheme it uses. A node that switches takes the standard sum of its family, computed at the start like the rule sum.
 
 \begin{remark}\label{remark:WeightsData}
-The points and weights of the Q2 and Q4 rules of both models and both influence functions for $m = 3$ to $6$, full and reduced, are available at \url{https://github.com/mossaiby/PDKernelQuadrature}\todo{The repository is private; make it public before submission.}. The folder \texttt{quadrature} holds them as tables and in CSV and JSON format, with the Python code that derives them. The LPS rules are given for $\nu = 1/3$ and $\nu = 1/4$, and the code derives them for any other Poisson's ratio. The folder \texttt{dispersion} holds the code of Example~1. They can be used directly in an existing implementation of the standard scheme.
+The points and weights of the Q2 and Q4 rules of both models and both influence functions for $m = 3$ to $6$, full and reduced, are available at \url{https://github.com/mossaiby/PDKernelQuadrature}\todo{The repository is private; make it public before submission.}. The folder \texttt{quadrature} holds them as tables and in CSV and JSON format, with the Python code that derives them. The LPS rules are given for $\nu = 1/3$ and $\nu = 1/4$, and the code derives them for any other Poisson's ratio. The folder \texttt{dispersion} holds the code of Example~1. The folder \texttt{cpp} holds C++ code for all four examples, parallelized with OpenMP, with an optional CUDA version for GPUs. They can be used directly in an existing implementation of the standard scheme.
 \end{remark}
 
 
@@ -578,7 +578,7 @@ The reduced rules Q4-R use between $10\%$ and $44\%$ of the family nodes, and Q2
 
 \subsection{Example~2: Crack branching in a pre-cracked plate}\label{subsec:Example2}
 
-Dynamic crack branching is a standard test for PD fracture models \cite{ha2010studies}. Here it asks whether the reduced rule changes the branching pattern. The plate measures $100 \times 40 \times 5 \unit{mm}$ and has a pre-crack of length $50 \unit{mm}$ along its mid-plane, starting at the left edge (Fig.~\ref{fig:Example2Geometry}). A traction of $\sigma = 12 \unit{MPa}$ acts on the top and bottom faces; it is applied to the boundary nodes only, as a body force density $\sigma / \Delta x$.
+Dynamic crack branching is a standard test for PD fracture models \cite{ha2010studies}. Here it asks whether the reduced rule changes the branching pattern. The plate measures $100 \times 40 \times 5 \unit{mm}$ and has a pre-crack of length $50 \unit{mm}$ along its mid-plane, starting at the left edge (Fig.~\ref{fig:Example2Geometry}). A traction of $\sigma = 12 \unit{MPa}$ acts on the top and bottom faces. It is applied as a body force density $\sigma / \Delta x$ to the outermost layer of nodes at each face, whose cells have thickness $\Delta x$ \cite{ha2010studies}.
 %
 \begin{figure}
   \centering
@@ -588,7 +588,7 @@ Dynamic crack branching is a standard test for PD fracture models \cite{ha2010st
 \end{figure}
 %
 
-The grid spacing is $\Delta x = 0.25 \unit{mm}$ in all directions, giving $1{,}355{,}781$ nodes, and the horizon is $\delta = 5 \Delta x$. We run $5000$ steps of $\Delta t = 10 \unit{ns}$. The reduced simulations use Q4-R for $m = 5$ and the Gaussian influence function, with $72$ active nodes out of $514$ for both models (LPS: the rule for $\nu = 1/4$).\todo{Examples~2--4 were run with the earlier reduced weights (degree two, divided by $r^{2}$, $\underline{\omega}$ not in the basis). Rerun all three with the Q4-R weights of each model for the Gaussian influence function, and update the damage figures, the run times and the text.}
+The grid spacing is $\Delta x = 0.25 \unit{mm}$ in all directions, giving $400 \times 160 \times 20 = 1{,}280{,}000$ nodes, and the horizon is $\delta = 5 \Delta x$. We run $5000$ steps of $\Delta t = 10 \unit{ns}$. The reduced simulations use Q4-R for $m = 5$ and the Gaussian influence function, with $72$ active nodes out of $514$ for both models (LPS: the rule for $\nu = 1/4$).\todo{Examples~2--4 were run with the earlier reduced weights (degree two, divided by $r^{2}$, $\underline{\omega}$ not in the basis). Rerun all three with the Q4-R weights of each model for the Gaussian influence function, and update the damage figures, the run times and the text.}
 
 Figure~\ref{fig:Example2Damage} shows the damage at the mid-plane at the end of the simulation. For both models, the reduced rule reproduces the crack of the standard scheme: the straight segment, the branching point and the two branches. The branches of LPS open at a slightly wider angle than those of BB-PD, with either rule. The reduced rule shortens the run time by $23\%$ for BB-PD and by $21\%$ for LPS (Table~\ref{table:RunTimes}).
 %
@@ -602,7 +602,7 @@ Figure~\ref{fig:Example2Damage} shows the damage at the mid-plane at the end of 
 
 \subsection{Example~3: Plate with three pre-cracks}\label{subsec:Example3}
 
-This example has several crack tips that grow at the same time. A square plate of $20 \times 20 \times 4.8 \unit{mm}$ contains three pre-cracks of length $5 \unit{mm}$ that meet at its center (Fig.~\ref{fig:Example3Geometry}). One runs horizontally to the left; the other two run to the right at $\pm 45^{\circ}$. The top and bottom faces move apart with a constant velocity $v = 0.5 \unit{m/s}$, prescribed on the boundary nodes.
+This example has several crack tips that grow at the same time. A square plate of $20 \times 20 \times 4.8 \unit{mm}$ contains three pre-cracks of length $5 \unit{mm}$ that meet at its center (Fig.~\ref{fig:Example3Geometry}). One runs horizontally to the left; the other two run to the right at $\pm 45^{\circ}$. The top and bottom faces move apart with a constant velocity $v = 0.5 \unit{m/s}$. The velocity is prescribed on fictitious layers of thickness $\delta$ added outside these faces, so that the prescribed motion reaches the whole horizon of the nodes next to the faces. These layers are not part of the plate.
 %
 \begin{figure}
   \centering
@@ -612,7 +612,7 @@ This example has several crack tips that grow at the same time. A square plate o
 \end{figure}
 %
 
-The grid spacing is $\Delta x = 0.1 \unit{mm}$ and the horizon $\delta = 3 \Delta x$. We run $6500$ steps of $\Delta t = 5 \unit{ns}$. The reduced simulations use Q4-R for $m = 3$, with $36$ (BB-PD) and $66$ (LPS, $\nu = 1/4$) active nodes out of $122$.
+The grid spacing is $\Delta x = 0.1 \unit{mm}$, giving $200 \times 200 \times 48 = 1{,}920{,}000$ nodes in the plate, and the horizon is $\delta = 3 \Delta x$. We run $6500$ steps of $\Delta t = 5 \unit{ns}$. The reduced simulations use Q4-R for $m = 3$, with $36$ (BB-PD) and $66$ (LPS, $\nu = 1/4$) active nodes out of $122$.
 
 Figure~\ref{fig:Example3Damage} compares the damage at the mid-plane. A crack grows from the left pre-crack to the left edge, and one crack grows from each inclined pre-crack, turning horizontal toward the right edge. The reduced rule reproduces these paths for both models. The run time drops by $23\%$ for BB-PD and by $26\%$ for LPS.
 %
