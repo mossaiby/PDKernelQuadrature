@@ -22,7 +22,7 @@ set xtics 0,500,3000
 set mxtics 1
 set format x ""
 if (rel) { ylab(s) = sprintf("|{/:Italic e}_{/:Italic ω}|/{/:Italic ω} (%s)", s) } else { ylab(s) = sprintf("|{/:Italic e}_{/:Italic ω}|/{/:Italic c}_0 (%s) [1/m]", s) }
-# Columns: 1 k, 2-4 L errors (standard, Q0, Q2), 5-7 T errors, 8 exact L, 9 exact T
+# Columns: 1 k, 2-4 L errors (standard, Q2, Q4), 5-7 T errors, 8 exact L, 9 exact T
 y(c, ce) = rel ? (column(1) < 10 ? NaN : abs(column(c))/column(ce)) : abs(column(c))
 f(model, sn) = sprintf("%s%s-%s-%s-M%d.csv", d, model, om, sn, m)
 
@@ -40,8 +40,8 @@ do for [model in "BB LPS"] {
       set label 1 (sn eq "Full" ? "full" : "reduced")
       if (model eq "BB" && wave eq "L" && sn eq "Full") { set key left top } else { unset key }
       plot f(model, sn) using 1:(y(c0, ce))   title "standard"      w l lt 1 dt (10,5,2.5,5) lw 2 lc "black",\
-           f(model, sn) using 1:(y(c0+1, ce)) title "Q0 (degree 0)" w l lt 1 dt (7,5) lw 2 lc "blue",\
-           f(model, sn) using 1:(y(c0+2, ce)) title "Q2 (degree 2)" w l lt 1 dt 1 lw 2 lc "red"
+           f(model, sn) using 1:(y(c0+1, ce)) title "Q2 (degree 2)" w l lt 1 dt (7,5) lw 2 lc "blue",\
+           f(model, sn) using 1:(y(c0+2, ce)) title "Q4 (degree 4)" w l lt 1 dt 1 lw 2 lc "red"
     }
   }
 }

@@ -12,7 +12,7 @@ Use one term per concept throughout the paper.
 | standard scheme | meshfree nodal sum with the distance-based beta of Silling and Askari | "conventional method" |
 | quadrature rule / rule | set of weights w_i on the family | "quadrature" alone for the method |
 | reduced rule | rule with nonzero weights on a symmetric subset of the family | "sparse quadrature" |
-| modified basis | Cartesian monomials divided by r^2 | "singular basis" |
+| kernel-adapted basis | Cartesian monomials divided by r^p (p = 3 for BB-PD, p = 2 for LPS), times omega in the exactness conditions | "singular basis", "modified basis" |
 | horizon ratio | m = delta / dx | "m-ratio" |
 | BB-PD, PMB | bond-based PD, prototype microelastic brittle model | |
 | OSB-PD, LPS | ordinary state-based PD, linear peridynamic solid | |
@@ -22,10 +22,10 @@ Use one term per concept throughout the paper.
 
 | name | basis | degree | nodes |
 |---|---|---|---|
-| Q0 | modified (monomial / r^2) | 0 | whole family |
-| Q2 | modified | 2 | whole family |
-| C2 | Cartesian | 2 | whole family |
-| Q0-R, Q2-R | as Q0, Q2 | 0, 2 | reduced set (68, 116, 92, 458 for m = 3..6) |
+| Q2 | kernel-adapted (monomial / r^p), one set per model and omega | 2 | whole family |
+| Q4 | kernel-adapted, one set per model and omega | 4 | whole family |
+| C2 | Cartesian, omega = 1 | 2 | whole family |
+| Q2-R, Q4-R | as Q2, Q4 | 2, 4 | reduced set (68, 116, 92, 458 for m = 3..6) |
 
 ## Symbols
 

@@ -1,17 +1,20 @@
-"""Dispersion errors of the standard scheme and the Q0/Q2 rules for BB-PD and LPS.
+"""Dispersion errors of the standard scheme and the Q2/Q4 rules for BB-PD and LPS.
 
 M. Sotudeh, F. Mossaiby, Kernel-adapted quadratures with reduced integration for
 three-dimensional peridynamics (supplementary code).
 
 A plane wave travels along x through an unbounded body. For a rule with points x_i and weights
-w_i (paper, eqs. DispersionBB, DilatationAmplitude, DispersionLPS):
+w_i (paper, eqs. DispersionBB, DilatationAmplitude, DispersionLPS; the LPS model of Silling et al.
+2007):
 
   BB-PD:  rho omega_J^2 = c  sum_i w_i omega(r_i) x_J,i^2 / r_i^3 (1 - cos k x_i)
   LPS:    rho omega_J^2 = 30 mu / q  sum_i w_i omega(r_i) x_J,i^2 / r_i^2 (1 - cos k x_i)
                           + (kappa - 5 mu / 3) Theta_k^2            (L wave only)
           Theta_k = 3 / q  sum_i w_i omega(r_i) x_i sin k x_i,   q = sum_i w_i omega(r_i) r_i^2
 
-with J = L (x_J = x) or T (x_J = y). Every integral, q included, uses the rule. The exact
+with J = L (x_J = x) or T (x_J = y). Every integral, q included, uses the rule. Each model and
+influence function uses its own Q2 and Q4 rules from ../quadrature/quadrature-rules.json (BB-PD:
+basis x^a y^b z^c / r^3, LPS: x^a y^b z^c / r^2, both with the influence function built in). The exact
 frequency uses the same formulas with the integrals evaluated by Gauss-Legendre quadrature in
 spherical coordinates. The micromodulus is calibrated so that BB-PD reproduces the dilatational
 wave speed of CCM for nu = 1/4:  c = 3 E / (pi int_0^delta omega(r) r^3 dr).
@@ -22,7 +25,7 @@ Influence functions:  const   omega = 1
 Output, one file per model, influence function, node set (full or reduced) and m, in
 ../paper/Figures/data/dispersion/<model>-<omega>-<set>-M<m>.csv, with columns
 
-  k, eL_std, eL_Q0, eL_Q2, eT_std, eT_Q0, eT_Q2, wL_exact, wT_exact
+  k, eL_std, eL_Q2, eL_Q4, eT_std, eT_Q2, eT_Q4, wL_exact, wT_exact
 
 where e = (omega_exact - omega_h) / c0 and w_exact = omega_exact / c0, c0 = sqrt(E / rho), all in
 1/m. Also writes summary.csv with the mean |e| over 0 < k <= pi / delta.
@@ -43,6 +46,7 @@ DELTA = 1.0e-3            # horizon [m]
 NU_LPS = 1.0 / 3.0        # Poisson's ratio of the LPS material
 NK = 3142                 # wavenumbers 0 ... pi / delta
 M_VALUES = (3, 4, 5, 6)
+RULE_NAMES = ("Q2", "Q4")
 
 INFLUENCE = {
     "const": lambda r: np.ones_like(r),
@@ -58,7 +62,8 @@ def load_rules():
     rules = {}
     for rule in data["rules"]:
         X = np.array(rule["nodes"], dtype=float)
-        rules[(rule["set"], rule["m"])] = (X, {b: np.array(rule["weights"][b]) for b in ("Q0", "Q2")})
+        key = (rule["model"], rule["omega"], rule["set"], rule["m"])
+        rules[key] = (X, {b: np.array(rule["weights"][b]) for b in RULE_NAMES})
     return rules
 
 
@@ -153,27 +158,27 @@ def main():
                 std = frequencies(Integrals(Xs, beta * dx ** 3, omega(np.sqrt((Xs ** 2).sum(1)))).at(k),
                                   model, j3)
                 for sname in ("full", "reduced"):
-                    X, W = rules[(sname, m)]
+                    X, W = rules[(model, oname, sname, m)]
                     X = X * dx
                     om = omega(np.sqrt((X ** 2).sum(1)))
                     res = {"std": std}
-                    for b in ("Q0", "Q2"):
+                    for b in RULE_NAMES:
                         res[b] = frequencies(Integrals(X, W[b] * dx ** 3, om).at(k), model, j3)
                     cols = [k]
                     for wave, ex in ((0, exL), (1, exT)):
-                        cols += [ex - res[n][wave] for n in ("std", "Q0", "Q2")]
+                        cols += [ex - res[n][wave] for n in ("std",) + RULE_NAMES]
                     cols += [exL, exT]
                     tag = f"{model}-{oname}-{'Full' if sname == 'full' else 'Reduced'}-M{m}"
                     np.savetxt(os.path.join(OUT, tag + ".csv"), np.column_stack(cols), delimiter=",",
-                               fmt="%.10g", header="k,eL_std,eL_Q0,eL_Q2,eT_std,eT_Q0,eT_Q2,wL_exact,wT_exact",
+                               fmt="%.10g", header="k,eL_std,eL_Q2,eL_Q4,eT_std,eT_Q2,eT_Q4,wL_exact,wT_exact",
                                comments="")
                     for wave, ex in ((0, exL), (1, exT)):
                         row = [model, oname, sname, m, "LT"[wave]]
-                        row += [float(np.mean(np.abs(ex - res[n][wave])[1:])) for n in ("std", "Q0", "Q2")]
+                        row += [float(np.mean(np.abs(ex - res[n][wave])[1:])) for n in ("std",) + RULE_NAMES]
                         summary.append(row)
                         print(*row[:5], *(f"{v:8.2f}" for v in row[5:]))
     with open(os.path.join(OUT, "summary.csv"), "w", newline="\n") as f:
-        f.write("model,omega,set,m,wave,std,Q0,Q2\n")
+        f.write("model,omega,set,m,wave,std,Q2,Q4\n")
         for row in summary:
             f.write(",".join(map(str, row[:5])) + "," + ",".join(f"{v:.4f}" for v in row[5:]) + "\n")
 

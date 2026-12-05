@@ -51,7 +51,7 @@
 \address{Department of Civil Engineering, University of Isfahan, 81744-73441 Isfahan, Iran}
 
 \begin{abstract}
-Peridynamics (PD) replaces the spatial derivatives of classical continuum mechanics with integrals over a finite neighborhood, the horizon. In the widely used meshfree discretization, these integrals become nodal sums with partial-volume factors, which approximate the intersection of cells and horizon only roughly. In three dimensions the families are also large, so each force evaluation is costly. Here, we construct quadrature rules for complete spherical horizons on the uniform grid. The weights are positive and follow from exactness conditions on a modified basis, in which each Cartesian monomial is divided by the squared bond length. This factor appears in the PD force when the bond direction is not linearized. We then build reduced rules, in which only a symmetric subset of the family carries nonzero weights. The same weights serve both the bond-based model and the ordinary state-based linear peridynamic solid. We assess the rules through integration tests, through the dispersion relations of both models for longitudinal and transverse waves, and through three dynamic fracture problems in three dimensions. For the bond-based model, the full degree-two rules give smaller dispersion errors than the standard scheme for all horizon sizes and both influence functions studied. A degree-zero basis does not. For the LPS model, whose standard scheme is already more accurate, they give no consistent gain. In the fracture problems, the reduced rules reproduce the crack paths of the standard scheme at a lower computational cost.
+Peridynamics (PD) replaces the spatial derivatives of classical continuum mechanics with integrals over a finite neighborhood, the horizon. In the widely used meshfree discretization, these integrals become nodal sums with partial-volume factors, which approximate the intersection of cells and horizon only roughly. In three dimensions the families are also large, so each force evaluation is costly. Here, we construct quadrature rules for complete spherical horizons on the uniform grid. The weights are positive and follow from exactness conditions on a basis adapted to the kernel of each model. Cartesian monomials are divided by the cube of the bond length for the bond-based model and by its square for the ordinary state-based linear peridynamic solid (LPS). The influence function is built into the exactness conditions, so each model and influence function has its own weights. With monomials up to degree four, the rules integrate the linearized force of both models exactly for every quadratic displacement field and reproduce the long-wave limit of the dispersion relations. We then build reduced rules, in which only a symmetric subset of the family carries nonzero weights. We assess the rules through integration tests, through the dispersion relations of both models for longitudinal and transverse waves, and through three dynamic fracture problems in three dimensions. With a constant and a Gaussian influence function, the full degree-four rules give smaller dispersion errors than the standard scheme in all bond-based cases, often by more than an order of magnitude. For LPS they do so in all cases but one. Degree two is not enough. In the fracture problems, the reduced rules reproduce the crack paths of the standard scheme at a lower computational cost.
 \end{abstract}
 
 \begin{keyword}
@@ -80,9 +80,9 @@ Sotudeh et al. \cite{sotudeh2025efficient} proposed to treat the horizon integra
 
 Four questions remain open. The rules exist only for circular horizons, and in 3D both the geometry and the number of nodes change. The dispersion results in \cite{sotudeh2025efficient} show that a higher polynomial degree does not always give a smaller dispersion error. Polynomial exactness may therefore not be the right target for PD integrands. The rules were tested with BB-PD only, while ordinary state-based PD (OSB-PD) integrates different functions. Finally, reduced integration is most attractive in 3D, where families contain hundreds of nodes, but it has not been tried there.
 
-In this paper, we extend the quadrature approach of \cite{sotudeh2025efficient} to complete spherical horizons in 3D. The main change is in the basis: each Cartesian monomial is divided by the squared distance from the source node. This factor appears in the PD force when the bond direction is not linearized, so the exactness conditions match the form of the integrands. We compute the weights for horizon-to-spacing ratios from three to six and build reduced rules with fewer active nodes. The same weights are used, without change, in BB-PD and in the linear peridynamic solid (LPS), an OSB-PD model. We evaluate the rules through integration tests, the dispersion relations of both models and three dynamic fracture problems.
+In this paper, we extend the quadrature approach of \cite{sotudeh2025efficient} to complete spherical horizons in 3D. The main change is in the basis, which we adapt to the kernel of each model. Each Cartesian monomial is divided by the power of the distance from the source node that appears in the linearized force: the cube for BB-PD and the square for the linear peridynamic solid (LPS), an OSB-PD model. The influence function enters the exactness conditions as a weight function, so that the rules are exact for the functions that the models actually integrate. Monomials up to degree four make the rules exact for the force of every quadratic displacement field. We compute the weights for horizon-to-spacing ratios from three to six and build reduced rules with fewer active nodes. We evaluate the rules through integration tests, the dispersion relations of both models and three dynamic fracture problems.
 
-The rest of the paper is organized as follows. Section~\ref{sec:PDOverview} summarizes the PD formulations and the standard scheme. Section~\ref{sec:Quadrature} constructs the quadrature rules for spherical horizons and introduces the modified basis. Section~\ref{sec:Dispersion} derives the dispersion relations used to assess full and reduced rules. Section~\ref{sec:Examples} presents the numerical examples, and Section~\ref{sec:Conclusions} summarizes the findings.
+The rest of the paper is organized as follows. Section~\ref{sec:PDOverview} summarizes the PD formulations and the standard scheme. Section~\ref{sec:Quadrature} constructs the quadrature rules for spherical horizons and introduces the kernel-adapted basis. Section~\ref{sec:Dispersion} derives the dispersion relations used to assess full and reduced rules. Section~\ref{sec:Examples} presents the numerical examples, and Section~\ref{sec:Conclusions} summarizes the findings.
 
 
 \section{Peridynamic formulations and the standard discretization}\label{sec:PDOverview}
@@ -141,7 +141,13 @@ The fracture examples in Section~\ref{sec:Examples} use \eqref{eq:Influence}. In
 %
 where $\kappa$ is the bulk modulus and $E$ is Young's modulus. The second form holds because BB-PD in 3D fixes Poisson's ratio at $\nu = 1/4$. For $\underline{\omega} = 1$, \eqref{eq:Micromodulus} reduces to the familiar $c = 18 \kappa / (\pi \delta^{4})$.
 
-The PMB force \eqref{eq:PMBForce} contains two inverse lengths: $1/\xi$ in the stretch and $1/\|\mathbf{\xi} + \mathbf{\eta}\|$ in the unit vector of the deformed bond. We keep the unit vector in its nonlinear form, so the integrand of \eqref{eq:EquationOfMotion} behaves like $1/\xi^{2}$ times a smooth function of the bond. This observation motivates the modified basis in Section~\ref{subsec:ModifiedBasis}.
+The PMB force \eqref{eq:PMBForce} contains two inverse lengths: $1/\xi$ in the stretch and $1/\|\mathbf{\xi} + \mathbf{\eta}\|$ in the unit vector of the deformed bond. A third is hidden in the extension $\|\mathbf{\xi} + \mathbf{\eta}\| - \xi$, which for small displacements equals $\mathbf{\xi} \cdot \mathbf{\eta} / \xi$. Linearized about the reference configuration, the force is:
+%
+\begin{equation}\label{eq:PMBLinear}
+  \mathbf{f} \approx c \, \underline{\omega}(\xi) \, \frac{\mathbf{\xi} \otimes \mathbf{\xi}}{\xi^{3}} \, \mathbf{\eta},
+\end{equation}
+%
+so the integrand of \eqref{eq:EquationOfMotion} is a smooth function of the bond, divided by $\xi^{3}$ and multiplied by the influence function. This observation motivates the basis in Section~\ref{subsec:ModifiedBasis}.
 
 A bond breaks irreversibly once its stretch exceeds a critical value $s_{0}$:
 %
@@ -185,7 +191,7 @@ The force state of the LPS model in 3D is \cite{silling2007peridynamic}:
 %
 where $\mu$ is the shear modulus. The first term carries the volumetric response and the second the deviatoric one. Unlike BB-PD, the model reproduces any Poisson's ratio in $(-1, 1/2)$.
 
-The weighted volume and the dilatation are integrals over the family, just like the force in \eqref{eq:EquationOfMotion}. An OSB-PD step therefore evaluates two nested families of integrals, and the accuracy of all of them depends on the quadrature. Damage and bond breaking follow \eqref{eq:BondStatus} and \eqref{eq:Damage}, as in BB-PD, and the critical stretch is obtained from $G_{0}$ through the same relation \eqref{eq:CriticalStretch}.
+The weighted volume and the dilatation are integrals over the family, just like the force in \eqref{eq:EquationOfMotion}. An OSB-PD step therefore evaluates two nested families of integrals, and the accuracy of all of them depends on the quadrature. Unlike the PMB force, \eqref{eq:LPSForceState} does not divide the extension by the bond length. Linearized, its deviatoric part is $(15 \mu / q) \, \underline{\omega}(\xi) \, (\mathbf{\xi} \otimes \mathbf{\xi} / \xi^{2}) \, \mathbf{\eta}$, with one inverse power of $\xi$ fewer than \eqref{eq:PMBLinear}. The integrands of $q$ and $\theta$ in \eqref{eq:WeightedVolumeDilatation} are regular, and $\underline{\omega} \xi^{2} = \underline{\omega} \xi^{4} / \xi^{2}$ has the same form. Damage and bond breaking follow \eqref{eq:BondStatus} and \eqref{eq:Damage}, as in BB-PD, and the critical stretch is obtained from $G_{0}$ through the same relation \eqref{eq:CriticalStretch}.
 
 \subsection{The standard scheme}\label{subsec:StandardScheme}
 
@@ -232,10 +238,10 @@ Sotudeh et al. \cite{sotudeh2025efficient} applied this principle to complete ci
 
 \subsection{Extension to the sphere}\label{subsec:Sphere}
 
-Place the source node at the origin and let $\mathscr{S} = \{ \mathbf{x} \in \mathbb{R}^{3} : \|\mathbf{x}\| \leq \delta \}$ be its horizon. We seek a rule of the form:
+Place the source node at the origin and let $\mathscr{S} = \{ \mathbf{x} \in \mathbb{R}^{3} : \|\mathbf{x}\| \leq \delta \}$ be its horizon. Every integrand of the PD models in Section~\ref{sec:PDOverview} carries the influence function $\underline{\omega}(r)$, with $r = \|\mathbf{x}\|$. We treat it as a weight function and seek a rule of the form:
 %
 \begin{equation}\label{eq:QuadratureRule}
-  \int_{\mathscr{S}} f(\mathbf{x}) \, \mathrm{d}V \approx \sum_{i = 1}^{N} w_{i} \, f(\mathbf{x}_{i}),
+  \int_{\mathscr{S}} \underline{\omega}(r) \, f(\mathbf{x}) \, \mathrm{d}V \approx \sum_{i = 1}^{N} w_{i} \, \underline{\omega}(r_{i}) \, f(\mathbf{x}_{i}),
 \end{equation}
 %
 where the points $\mathbf{x}_{i} = \Delta x \langle a_{i}, b_{i}, c_{i} \rangle$, with integers $a_{i}$, $b_{i}$ and $c_{i}$, are the $N$ grid nodes in $\mathscr{S}$ other than the source node, and $w_{i}$ are their weights. For $m = 3, 4, 5$ and $6$, there are $N = 122$, $256$, $514$ and $924$ such nodes. The six nodes on the coordinate axes at distance $\delta$ lie on the boundary of the horizon.
@@ -243,10 +249,10 @@ where the points $\mathbf{x}_{i} = \Delta x \langle a_{i}, b_{i}, c_{i} \rangle$
 Let $\phi_{1}, \dots, \phi_{N_{\mathrm{b}}}$ be a basis of $N_{\mathrm{b}}$ functions. Exactness for each of them gives:
 %
 \begin{equation}\label{eq:ExactnessConditions}
-  \sum_{i = 1}^{N} w_{i} \, \phi_{a}(\mathbf{x}_{i}) = \int_{\mathscr{S}} \phi_{a}(\mathbf{x}) \, \mathrm{d}V, \qquad a = 1, \dots, N_{\mathrm{b}},
+  \sum_{i = 1}^{N} w_{i} \, \underline{\omega}(r_{i}) \, \phi_{a}(\mathbf{x}_{i}) = \int_{\mathscr{S}} \underline{\omega}(r) \, \phi_{a}(\mathbf{x}) \, \mathrm{d}V, \qquad a = 1, \dots, N_{\mathrm{b}},
 \end{equation}
 %
-or $\mathbf{A} \mathbf{w} = \mathbf{g}$ in matrix form, with $A_{ai} = \phi_{a}(\mathbf{x}_{i})$ and $g_{a}$ the exact integrals. Since $N_{\mathrm{b}}$ is much smaller than $N$, the system has infinitely many solutions. We take the positive solution of smallest norm:
+or $\mathbf{A} \mathbf{w} = \mathbf{g}$ in matrix form, with $A_{ai} = \underline{\omega}(r_{i}) \, \phi_{a}(\mathbf{x}_{i})$ and $g_{a}$ the exact integrals. The weights therefore depend on the influence function. For $\underline{\omega} = 1$, \eqref{eq:QuadratureRule} is an ordinary quadrature rule. Since $N_{\mathrm{b}}$ is much smaller than $N$, the system has infinitely many solutions. We take the positive solution of smallest norm:
 %
 \begin{equation}\label{eq:Optimization}
   \min_{\mathbf{w}} \sum_{i = 1}^{N} w_{i}^{2} \quad \text{subject to} \quad \mathbf{A} \mathbf{w} = \mathbf{g}, \quad w_{i} > 0 \quad \text{for } i = 1, \dots, N.
@@ -254,100 +260,119 @@ or $\mathbf{A} \mathbf{w} = \mathbf{g}$ in matrix form, with $A_{ai} = \phi_{a}(
 %
 The grid and the sphere share the symmetries of the cube: permutations of the coordinates and changes of their signs. The solution of \eqref{eq:Optimization} inherits them, so the weights need to be listed for one octant only. We report weights normalized by the cell volume, $\bar{w}_{i} = w_{i} / \Delta x^{3}$, which do not depend on $\Delta x$.
 
-When none of the positivity constraints is active, the minimizer of \eqref{eq:Optimization} lies in the row space of $\mathbf{A}$: $w_{i} = \sum_{a} \lambda_{a} \phi_{a}(\mathbf{x}_{i})$ with Lagrange multipliers $\lambda_{a}$. The weight is then a combination of the basis functions evaluated at the node. We use this property to check the computed weights in Section~\ref{subsec:IntegrationTest}.
+When none of the positivity constraints is active, the minimizer of \eqref{eq:Optimization} lies in the row space of $\mathbf{A}$: $w_{i} = \underline{\omega}(r_{i}) \sum_{a} \lambda_{a} \phi_{a}(\mathbf{x}_{i})$ with Lagrange multipliers $\lambda_{a}$. The weight is then the influence function times a combination of the basis functions, evaluated at the node. We use this property to check the computed weights in Section~\ref{subsec:IntegrationTest}.
 
-\subsection{The modified basis}\label{subsec:ModifiedBasis}
+\subsection{The kernel-adapted basis}\label{subsec:ModifiedBasis}
 
-The natural extension of \cite{sotudeh2025efficient} uses Cartesian monomials as the basis. Exactness for polynomials, however, says little about the accuracy for other functions \cite{trefethen2022exactness}. The integrands of PD are not polynomials. As noted in Section~\ref{subsec:BBPD}, the PMB force contains the factor $1/(\xi \, \|\mathbf{\xi} + \mathbf{\eta}\|)$, which behaves like $1/\xi^{2}$. The dispersion results of \cite{sotudeh2025efficient} point the same way: raising the polynomial degree did not always reduce the error.
+The natural extension of \cite{sotudeh2025efficient} uses Cartesian monomials as the basis. Exactness for polynomials, however, says little about the accuracy for other functions \cite{trefethen2022exactness}. The integrands of PD are not polynomials. As shown in Section~\ref{sec:PDOverview}, the linearized force of BB-PD is a smooth function of the bond divided by $\xi^{3}$, and that of LPS a smooth function divided by $\xi^{2}$. The dispersion results of \cite{sotudeh2025efficient} point the same way: raising the polynomial degree did not always reduce the error.
 
-We therefore build the singular factor into the basis. With $r = \|\mathbf{x}\|$ the distance from the source node, each basis function is a Cartesian monomial divided by $r^{2}$:
+We therefore build the singular factor of each model into the basis. Each basis function is a Cartesian monomial divided by a power of $r$:
 %
 \begin{equation}\label{eq:ModifiedBasis}
-  \phi(\mathbf{x}) = \frac{x^{\alpha} y^{\beta} z^{\gamma}}{r^{2}}, \qquad \alpha + \beta + \gamma \leq n,
+  \phi(\mathbf{x}) = \frac{x^{\alpha} y^{\beta} z^{\gamma}}{r^{p}}, \qquad p - 3 < \alpha + \beta + \gamma \leq n,
 \end{equation}
 %
-where $\alpha$, $\beta$ and $\gamma$ are nonnegative integers and $n$ is the degree of the basis. For $n = 0$ the basis is the single function $1/r^{2}$; for $n = 2$ it has ten functions. We call the resulting rules Q0 and Q2. For comparison, C2 denotes the rule built from the ten Cartesian monomials of degree up to two, without the factor $1/r^{2}$. Its basis is regular at the source node, so C2 also uses the source node as a quadrature point.
+where $\alpha$, $\beta$ and $\gamma$ are nonnegative integers, $n$ is the degree of the basis, and $p = 3$ for BB-PD and $p = 2$ for LPS. The lower bound excludes $1/r^{3}$, which is not integrable in 3D. For $n = 4$ the basis has $34$ functions for BB-PD and $35$ for LPS. We call the resulting rules Q2 and Q4, for $n = 2$ and $n = 4$. Through \eqref{eq:ExactnessConditions}, each model and each influence function has its own weights. For comparison, C2 denotes the rule built from the ten Cartesian monomials of degree up to two, with $\underline{\omega} = 1$ and without a singular factor. Its basis is regular at the source node, so C2 also uses the source node as a quadrature point.
 
-The functions \eqref{eq:ModifiedBasis} are singular at the source node, but this causes no difficulty. The source node is not a quadrature point, and the singularity is integrable in 3D because the volume element contributes a factor $r^{2}$. In spherical coordinates, the exact integrals on the right-hand side of \eqref{eq:ExactnessConditions} separate:
+The degree follows from the structure of the force. For a smooth displacement field, the relative displacement of a bond is $\mathbf{\eta} = \mathbf{H} \mathbf{\xi} + \frac{1}{2} \mathbf{G} : (\mathbf{\xi} \otimes \mathbf{\xi}) + \dots$, where $\mathbf{H}$ is the displacement gradient at $\mathbf{x}$ and $\mathbf{G}$ the tensor of its second derivatives. In \eqref{eq:PMBLinear}, the term with $\mathbf{H}$ is odd in $\mathbf{\xi}$ and integrates to zero, both over the horizon and, by the symmetry of the weights, in the rule. The term with $\mathbf{G}$ gives numerators $\xi_{i} \xi_{j} \xi_{k} \xi_{l}$, monomials of degree four, divided by $\xi^{3}$. The same holds for the deviatoric part of the LPS force with $\xi^{2}$, and the weighted volume and the dilatation lead to monomials of degree up to four divided by $\xi^{2}$. A rule of degree four therefore integrates the linearized force of its model exactly for every quadratic displacement field. In particular, it reproduces the long-wave limit of the dispersion relations in Section~\ref{sec:Dispersion}, that is, the wave speeds of the model. A rule of degree two does not have this property.
+
+The functions \eqref{eq:ModifiedBasis} are singular at the source node, but this causes no difficulty. The source node is not a quadrature point, and the singularity is integrable for $\alpha + \beta + \gamma > p - 3$, because the volume element contributes a factor $r^{2}$. In spherical coordinates, the exact integrals on the right-hand side of \eqref{eq:ExactnessConditions} separate:
 %
 \begin{equation}\label{eq:ExactIntegrals}
-  \int_{\mathscr{S}} \frac{x^{\alpha} y^{\beta} z^{\gamma}}{r^{2}} \, \mathrm{d}V = \frac{\delta^{k + 1}}{k + 1} \int_{\mathbb{S}^{2}} n_{1}^{\alpha} n_{2}^{\beta} n_{3}^{\gamma} \, \mathrm{d}A, \qquad k = \alpha + \beta + \gamma,
+  \int_{\mathscr{S}} \underline{\omega}(r) \, \frac{x^{\alpha} y^{\beta} z^{\gamma}}{r^{p}} \, \mathrm{d}V = R_{k + 2 - p} \int_{\mathbb{S}^{2}} n_{1}^{\alpha} n_{2}^{\beta} n_{3}^{\gamma} \, \mathrm{d}A, \qquad R_{j} = \int_{0}^{\delta} \underline{\omega}(r) \, r^{j} \, \mathrm{d}r, \qquad k = \alpha + \beta + \gamma,
 \end{equation}
 %
-where $\mathbb{S}^{2}$ is the unit sphere and $\mathbf{n} = \langle n_{1}, n_{2}, n_{3} \rangle$ its unit normal. The surface integral vanishes when any exponent is odd and is known in closed form otherwise. In particular, $\int_{\mathscr{S}} r^{-2} \, \mathrm{d}V = 4 \pi \delta$.
+where $\mathbb{S}^{2}$ is the unit sphere and $\mathbf{n} = \langle n_{1}, n_{2}, n_{3} \rangle$ its unit normal. The surface integral vanishes when any exponent is odd. Otherwise it equals $2 \, \Gamma(\frac{\alpha + 1}{2}) \, \Gamma(\frac{\beta + 1}{2}) \, \Gamma(\frac{\gamma + 1}{2}) / \Gamma(\frac{k + 3}{2})$, with $\Gamma$ the gamma function. The influence function enters only through the radial moments $R_{j}$. For $\underline{\omega} = 1$, $R_{j} = \delta^{j + 1} / (j + 1)$. For the Gaussian \eqref{eq:Influence}, the substitution $r = \delta s$ and an integration by parts give:
+%
+\begin{equation}\label{eq:GaussMoments}
+  R_{j} = \delta^{j + 1} G_{j}, \qquad G_{0} = \frac{\sqrt{\pi}}{2} \operatorname{erf}(1), \qquad G_{1} = \frac{1 - e^{-1}}{2}, \qquad G_{j} = \frac{(j - 1) \, G_{j - 2} - e^{-1}}{2} \quad \text{for } j \geq 2,
+\end{equation}
+%
+where $G_{j} = \int_{0}^{1} e^{-s^{2}} s^{j} \, \mathrm{d}s$ and $\operatorname{erf}$ is the error function. Only even $k$ give nonzero integrals, so BB-PD needs $R_{1}$ and $R_{3}$, and LPS needs $R_{0}$, $R_{2}$ and $R_{4}$. Any other radial influence function only changes these moments.
 
 \subsection{Integration test}\label{subsec:IntegrationTest}
 
-We compare the standard scheme, C2 and Q2 for $m = 3$. Table~\ref{table:WeightsM3} lists the normalized weights of C2 and Q2 by distance from the source node. All weights are positive, and none of the constraints in \eqref{eq:Optimization} is active. Each set therefore depends on the distance $r$ only:
+We compare the standard scheme, C2, Q2 and Q4 for $m = 3$. Table~\ref{table:WeightsM3} lists the normalized weights of C2, and of Q4 for both models and both influence functions, by symmetry class. All weights are positive, and none of the constraints in \eqref{eq:Optimization} is active. The weights therefore follow the row-space form of Section~\ref{subsec:Sphere}. The only combinations of the basis functions that are invariant under the symmetries of the cube are functions of $\rho = r / \Delta x$ and of $\sigma = (x^{4} + y^{4} + z^{4}) / r^{4}$. For $\underline{\omega} = 1$:
 %
 \begin{equation}\label{eq:WeightsM3}
-  \bar{w}^{\mathrm{C2}}(r) = 1.20615 - 0.04980 \left( \frac{r}{\Delta x} \right)^{2}, \qquad \bar{w}^{\mathrm{Q2}}(r) = 0.45103 + 1.94871 \left( \frac{\Delta x}{r} \right)^{2},
-\end{equation}
-%
-where the coefficients are rounded to five decimals; the computed weights follow these forms to round-off. Both forms follow from the row-space property of Section~\ref{subsec:Sphere}. The Q2 weights grow toward the source node, where the integrand is largest, while the C2 weights decrease only slightly with distance.
-%
-\begin{table}
-  \centering
-  \caption{Normalized weights $\bar{w}_{i} = w_{i} / \Delta x^{3}$ of the C2 and Q2 rules for $m = 3$, grouped by node distance. Coordinates are in units of $\Delta x$; each group contains all nodes obtained by permuting the coordinates and changing their signs.}
-  \label{table:WeightsM3}
-  \begin{tabular}{ccccc}
-    \toprule
-    representative node & $r / \Delta x$ & no.\ of nodes & C2 & Q2 \\
-    \midrule
-    $\langle 0, 0, 0 \rangle$ & $0$          & $1$  & $1.20615$ & -- \\
-    $\langle 1, 0, 0 \rangle$ & $1$          & $6$  & $1.15635$ & $2.39974$ \\
-    $\langle 1, 1, 0 \rangle$ & $\sqrt{2}$   & $12$ & $1.10655$ & $1.42539$ \\
-    $\langle 1, 1, 1 \rangle$ & $\sqrt{3}$   & $8$  & $1.05675$ & $1.10060$ \\
-    $\langle 2, 0, 0 \rangle$ & $2$          & $6$  & $1.00695$ & $0.93821$ \\
-    $\langle 2, 1, 0 \rangle$ & $\sqrt{5}$   & $24$ & $0.95715$ & $0.84077$ \\
-    $\langle 2, 1, 1 \rangle$ & $\sqrt{6}$   & $24$ & $0.90734$ & $0.77582$ \\
-    $\langle 2, 2, 0 \rangle$ & $\sqrt{8}$   & $12$ & $0.80774$ & $0.69462$ \\
-    $\langle 3, 0, 0 \rangle$, $\langle 2, 2, 1 \rangle$ & $3$ & $30$ & $0.75794$ & $0.66755$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-%
-
-As test integrands we use four functions with the singular factor of PD integrands:
-%
-\begin{equation}\label{eq:TestFunctions}
   \begin{gathered}
-    g_{1} = \frac{1}{r^{2}}, \quad g_{2} = \frac{5 x y z + 5 y z - 8}{r^{2}}, \quad g_{3} = \frac{7 x^{2} + 6 y^{2} + z^{2} - 3 x y z - 3 z}{r^{2}}, \\
-    g_{4} = \frac{x^{3} - 8 y^{3} - 4 z^{3} + 4 x y z + 7 x^{2} z^{2} - 3 y^{2} z}{r^{2}}.
+    \bar{w}^{\mathrm{C2}} = 1.20615 - 0.04980 \, \rho^{2}, \qquad \bar{w}^{\mathrm{Q4}}_{\mathrm{BB}} = \frac{1.35052}{\rho} + \left( -0.03312 + 0.28749 \, \sigma \right) \rho, \\
+    \bar{w}^{\mathrm{Q4}}_{\mathrm{LPS}} = \frac{3.99108}{\rho^{2}} - 1.30536 + \left( 0.12597 + 0.16318 \, \sigma \right) \rho^{2},
   \end{gathered}
 \end{equation}
 %
-Table~\ref{table:IntegrationTest} lists the exact integrals for $\Delta x = 1$ and $\delta = 3$, together with the relative errors. The test is partly built into Q2. The functions $g_{1}$ to $g_{3}$ lie in the span of the Q2 basis, up to terms that are odd in some coordinate. By symmetry, these terms integrate to zero on both sides of \eqref{eq:QuadratureRule}. Q2 must therefore integrate them exactly, and it does, to rounding error. Only $g_{4}$, with its term of degree four, tests Q2 outside its basis.
+where the coefficients are rounded to five decimals; the computed weights follow these forms to round-off. For the Gaussian influence function, the same forms hold with other coefficients, multiplied by $\underline{\omega}(r)$. Through $\sigma$, the Q4 weights depend on the direction of the node as well as on its distance. The nodes $\langle 3, 0, 0 \rangle$ and $\langle 2, 2, 1 \rangle$, for example, lie at the same distance but carry different weights. The C2 weights decrease only slightly with distance.
 %
 \begin{table}
   \centering
-  \caption{Exact integrals of the test functions \eqref{eq:TestFunctions} over a complete horizon with $m = 3$, and relative errors of the three schemes.}
-  \label{table:IntegrationTest}
-  \begin{tabular}{ccccc}
+  \caption{Normalized weights $\bar{w}_{i} = w_{i} / \Delta x^{3}$ of the C2 rule and of the Q4 rules of both models and both influence functions for $m = 3$. Coordinates are in units of $\Delta x$; each row contains all nodes obtained by permuting the coordinates and changing their signs.}
+  \label{table:WeightsM3}
+  \begin{tabular}{cccccccc}
     \toprule
-    & & \multicolumn{3}{c}{relative error} \\
-    \cmidrule(lr){3-5}
-    function & exact integral & standard & C2 & Q2 \\
+    & & & & \multicolumn{2}{c}{BB-PD, Q4} & \multicolumn{2}{c}{LPS, Q4} \\
+    \cmidrule(lr){5-6} \cmidrule(lr){7-8}
+    representative node & $r / \Delta x$ & no.\ of nodes & C2 & $\underline{\omega} = 1$ & Gaussian & $\underline{\omega} = 1$ & Gaussian \\
     \midrule
-    $g_{1}$ & $37.6991$  & $0.2668$ & $0.2077$ & $1.1 \times 10^{-15}$ \\
-    $g_{2}$ & $-301.5929$ & $0.2668$ & $0.2077$ & $1.1 \times 10^{-15}$ \\
-    $g_{3}$ & $527.7876$  & $0.0888$ & $0.0107$ & $< 10^{-15}$ \\
-    $g_{4}$ & $285.0053$  & $0.0395$ & $0.0973$ & $0.0108$ \\
+    $\langle 0, 0, 0 \rangle$ & $0$        & $1$  & $1.20615$ & --        & --        & --        & -- \\
+    $\langle 1, 0, 0 \rangle$ & $1$        & $6$  & $1.15635$ & $1.60489$ & $1.44598$ & $2.97488$ & $3.59187$ \\
+    $\langle 1, 1, 0 \rangle$ & $\sqrt{2}$ & $12$ & $1.10655$ & $1.11141$ & $1.14680$ & $1.10531$ & $0.57669$ \\
+    $\langle 1, 1, 1 \rangle$ & $\sqrt{3}$ & $8$  & $1.05675$ & $0.88834$ & $1.00730$ & $0.56610$ & $0.05376$ \\
+    $\langle 2, 0, 0 \rangle$ & $2$        & $6$  & $1.00695$ & $1.18400$ & $1.17176$ & $0.84903$ & $0.62161$ \\
+    $\langle 2, 1, 0 \rangle$ & $\sqrt{5}$ & $24$ & $0.95715$ & $0.96704$ & $1.00132$ & $0.67754$ & $0.61726$ \\
+    $\langle 2, 1, 1 \rangle$ & $\sqrt{6}$ & $24$ & $0.90734$ & $0.82232$ & $0.88113$ & $0.60520$ & $0.70497$ \\
+    $\langle 2, 2, 0 \rangle$ & $\sqrt{8}$ & $12$ & $0.80774$ & $0.79037$ & $0.76934$ & $0.85403$ & $1.10703$ \\
+    $\langle 3, 0, 0 \rangle$ & $3$        & $6$  & $0.75794$ & $1.21328$ & $0.86494$ & $1.74048$ & $1.73786$ \\
+    $\langle 2, 2, 1 \rangle$ & $3$        & $24$ & $0.75794$ & $0.70218$ & $0.68824$ & $0.87018$ & $1.16399$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 %
 
-The C2 rule is not uniformly better than the standard scheme. It reduces the error for $g_{1}$ to $g_{3}$, but more than doubles it for $g_{4}$. The plain 3D extension of the 2D rules is therefore not enough for PD integrands. With the factor $1/r^{2}$ in the basis, Q2 gives the smallest error for all four functions. Even for $g_{4}$, its error is about a quarter of that of the standard scheme. This test covers a single horizon ratio and smooth numerators; the dispersion analysis in Section~\ref{subsec:Example1} examines the rules for the integrands of the two PD models.
+As test integrands we divide four numerators by the singular factor of each model, $r^{3}$ for BB-PD and $r^{2}$ for LPS, with $\underline{\omega} = 1$:
+%
+\begin{equation}\label{eq:TestFunctions}
+  \begin{gathered}
+    p_{1} = 7 x^{2} + 6 y^{2} + z^{2} - 3 x y z - 3 z, \qquad p_{2} = x^{3} - 8 y^{3} - 4 z^{3} + 4 x y z + 7 x^{2} z^{2} - 3 y^{2} z, \\
+    p_{3} = 3 x^{2} y^{2} z^{2} - x^{4} y^{2} + 2 z^{6}, \qquad p_{4} = y^{2} \left( 1 - \cos\left( \frac{\pi x}{\delta} \right) \right).
+  \end{gathered}
+\end{equation}
+%
+The last one is the integrand of the transverse dispersion relations \eqref{eq:DispersionBB} and \eqref{eq:DispersionLPS} at $k = \pi / \delta$. Table~\ref{table:IntegrationTest} lists the exact integrals for $\Delta x = 1$ and $\delta = 3$, together with the relative errors. Q2 and Q4 are the rules of BB-PD for $p_{i} / r^{3}$ and those of LPS for $p_{i} / r^{2}$. The test is partly built into the rules. Up to terms that are odd in some coordinate, which integrate to zero on both sides of \eqref{eq:QuadratureRule}, $p_{1}$ has degree two and $p_{2}$ degree four. Q2 must therefore integrate $p_{1} / r^{p}$ exactly, and Q4 both $p_{1} / r^{p}$ and $p_{2} / r^{p}$; they do, to rounding error. Only $p_{3}$, of degree six, and $p_{4}$ test Q4 outside its basis.
+%
+\begin{table}
+  \centering
+  \caption{Exact integrals of the test integrands \eqref{eq:TestFunctions} over a complete horizon with $m = 3$ and $\underline{\omega} = 1$, and relative errors of the four schemes. Q2 and Q4 are the rules of BB-PD (top) and LPS (bottom). C2 omits the source node, where the integrands are singular.}
+  \label{table:IntegrationTest}
+  \begin{tabular}{cccccc}
+    \toprule
+    & & \multicolumn{4}{c}{relative error} \\
+    \cmidrule(lr){3-6}
+    integrand & exact integral & standard & C2 & Q2 & Q4 \\
+    \midrule
+    $p_{1} / r^{3}$ & $263.8938$  & $0.1072$ & $0.0380$ & $< 10^{-14}$ & $< 10^{-14}$ \\
+    $p_{2} / r^{3}$ & $118.7522$  & $0.0468$ & $0.0640$ & $0.0448$     & $< 10^{-14}$ \\
+    $p_{3} / r^{3}$ & $436.2326$  & $0.2293$ & $0.1208$ & $0.2299$     & $0.0204$ \\
+    $p_{4} / r^{3}$ & $7.3904$    & $0.0493$ & $0.0500$ & $0.0483$     & $0.0141$ \\
+    \midrule
+    $p_{1} / r^{2}$ & $527.7876$  & $0.0888$ & $0.0107$ & $< 10^{-14}$ & $< 10^{-14}$ \\
+    $p_{2} / r^{2}$ & $285.0053$  & $0.0395$ & $0.0973$ & $0.0108$     & $< 10^{-14}$ \\
+    $p_{3} / r^{2}$ & $1121.7409$ & $0.2507$ & $0.1211$ & $0.2199$     & $0.0871$ \\
+    $p_{4} / r^{2}$ & $17.4339$   & $0.0419$ & $0.0817$ & $0.0188$     & $0.0309$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+%
+
+The C2 rule is not uniformly better than the standard scheme. It reduces the error for $p_{1}$ and $p_{3}$, but not for $p_{2}$ and $p_{4}$. The plain 3D extension of the 2D rules is therefore not enough for PD integrands. Q2 is exact for $p_{1}$, but for the BB-PD integrands of higher degree its errors are close to those of the standard scheme. Q4 is exact for $p_{1}$ and $p_{2}$, and for $p_{3}$ its error is about a tenth (BB-PD) and a third (LPS) of that of the standard scheme. For the BB-PD integrand $p_{4} / r^{3}$, Q4 has the smallest error, below a third of that of the standard scheme. For the LPS integrand $p_{4} / r^{2}$, Q4 is slightly more accurate than the standard scheme but less accurate than Q2. This test covers a single horizon ratio and one influence function. The dispersion analysis in Section~\ref{subsec:Example1} examines the rules for the integrands of the two models over a range of wavenumbers.
 
 \subsection{Use in the PD models}\label{subsec:UseInModels}
 
-The modified basis is motivated by the BB-PD force, but the rules can integrate any function over a complete horizon. We therefore use the same points and weights for all integrals of the LPS model: the force in \eqref{eq:EquationOfMotion}, the weighted volume and the dilatation in \eqref{eq:WeightedVolumeDilatation}. No new optimization is needed. In \eqref{eq:DiscreteEOM}, the factor $\beta_{ij} V_{j}$ is replaced by the weight $w_{j}$ of the node.
+Each model uses the rules derived with its own power $p$ and its own influence function. In BB-PD, the rule integrates the force in \eqref{eq:EquationOfMotion}. In LPS, the same rule integrates the force, the weighted volume and the dilatation in \eqref{eq:WeightedVolumeDilatation}. In \eqref{eq:DiscreteEOM}, the factor $\beta_{ij} V_{j}$ is replaced by the weight $w_{j}$ of the node, and the influence function is evaluated at the node as before. The weights are computed once, before the simulation, so the cost of a step does not depend on the basis.
 
 The rules hold only for complete horizons. Near free surfaces and pre-cracks, we use the standard scheme \eqref{eq:Beta}. Before time stepping begins, each node is assigned to one of the two schemes: nodes with a complete horizon use the proposed rule, and the others use the standard scheme. A horizon stops being complete when one of its bonds breaks. The node then switches to the standard scheme for the rest of the simulation.
 
 \begin{remark}\label{remark:WeightsData}
-The points and weights of the Q0 and Q2 rules for $m = 3$ to $6$, both full and reduced, are available at \url{https://github.com/mossaiby/PDKernelQuadrature}\todo{The repository is private; make it public before submission.}. The folder \texttt{quadrature} holds them as tables and in CSV and JSON format, with the Python code that derives them; the folder \texttt{dispersion} holds the code of Example~1. They can be used directly in an existing implementation of the standard scheme.
+The points and weights of the Q2 and Q4 rules of both models and both influence functions for $m = 3$ to $6$, full and reduced, are available at \url{https://github.com/mossaiby/PDKernelQuadrature}\todo{The repository is private; make it public before submission.}. The folder \texttt{quadrature} holds them as tables and in CSV and JSON format, with the Python code that derives them; the folder \texttt{dispersion} holds the code of Example~1. They can be used directly in an existing implementation of the standard scheme.
 \end{remark}
 
 
@@ -357,7 +382,7 @@ The points and weights of the Q0 and Q2 rules for $m = 3$ to $6$, both full and 
 
 The cost of a PD force evaluation is proportional to the number of nodes that carry a weight. In 3D the families are large, so a rule with fewer active nodes saves more time than in 2D. A \emph{reduced rule} keeps the horizon and the exactness conditions \eqref{eq:ExactnessConditions} but assigns nonzero weights to a subset of the family only \cite{sotudeh2025efficient}. The remaining nodes get zero weight and do not enter the force sum. Their bonds are still checked for breaking, and the damage \eqref{eq:Damage} is taken over the whole family. A node that switches to the standard scheme therefore starts from the correct set of broken bonds.
 
-The weights of a given subset follow from \eqref{eq:Optimization} restricted to that subset, if a positive solution exists. We selected the subsets by trial and error under three requirements. First, each subset is invariant under the symmetries of the cube. Second, it has as few nodes as possible while the weights remain positive. Third, its dispersion errors for BB-PD with $\underline{\omega} = 1$, defined in Section~\ref{subsec:DiscreteDispersion}, are smaller than those of the standard scheme. The reduced rules for $m = 3, 4, 5$ and $6$ have $68$, $116$, $92$ and $458$ active nodes, respectively. These subsets satisfy the requirements, but they are not optimal. We denote the reduced rules by Q0-R and Q2-R.
+The weights of a given subset follow from \eqref{eq:Optimization} restricted to that subset, if a positive solution exists. We selected the subsets by trial and error under three requirements. First, each subset is invariant under the symmetries of the cube. Second, it has as few nodes as possible while the weights remain positive. Third, its dispersion errors for BB-PD with $\underline{\omega} = 1$, defined in Section~\ref{subsec:DiscreteDispersion}, are smaller than those of the standard scheme. The reduced rules for $m = 3, 4, 5$ and $6$ have $68$, $116$, $92$ and $458$ active nodes, respectively. Both models and both influence functions use the same subset for a given $m$, and all their weights are positive. These subsets satisfy the requirements, but they are not optimal. We denote the reduced rules by Q2-R and Q4-R.\todo{The subsets were selected with the earlier basis (degree two, divided by $r^{2}$, $\underline{\omega}$ not in the basis). Reselect them for Q4, in particular for LPS with $m = 5$.}
 
 \subsection{Dispersion relations}\label{subsec:DispersionRelations}
 
@@ -391,7 +416,7 @@ As $k \to 0$, $\Theta_{k} \to k$, and \eqref{eq:DispersionLPS} reduces to $\rho 
 
 \subsection{Discrete dispersion relations}\label{subsec:DiscreteDispersion}
 
-Applying a rule \eqref{eq:QuadratureRule} to every integral in \eqref{eq:DispersionBB}--\eqref{eq:DispersionLPS}, including $q$, gives the discrete frequency $\omega_{J}^{h}(k)$ of that rule. For the standard scheme, the weights are $w_{i} = \beta_{i} \Delta x^{3}$, with $\beta_{i}$ from \eqref{eq:Beta}. The integrals are smooth in $k$, so the exact frequency $\omega_{J}(k)$ can be computed to any accuracy. The dispersion error of a rule is:
+Applying a rule \eqref{eq:QuadratureRule} to every integral in \eqref{eq:DispersionBB}--\eqref{eq:DispersionLPS}, including $q$, gives the discrete frequency $\omega_{J}^{h}(k)$ of that rule. Each model uses its own Q2 and Q4 rules, derived for the influence function at hand. For the standard scheme, the weights are $w_{i} = \beta_{i} \Delta x^{3}$, with $\beta_{i}$ from \eqref{eq:Beta}. The integrals are smooth in $k$, so the exact frequency $\omega_{J}(k)$ can be computed to any accuracy. The dispersion error of a rule is:
 %
 \begin{equation}\label{eq:DispersionError}
   e_{\omega}(k) = \omega_{J}(k) - \omega_{J}^{h}(k).
@@ -408,9 +433,9 @@ All examples use the material of Ha and Bobaru \cite{ha2010studies}: $E = 65 \un
 
 \subsection{Example~1: Dispersion analysis}\label{subsec:Example1}
 
-This example asks which rules keep the discrete dispersion relations close to the exact ones. We fix the horizon at $\delta = 1 \unit{mm}$, take $m = 3$ to $6$, so that $\Delta x = \delta / m$, and evaluate wavenumbers up to $k = \pi / \delta$. The exact relations are then the same for all $m$, and only the discretization changes. Both influence functions of Section~\ref{subsec:BBPD} are considered: $\underline{\omega} = 1$ and the Gaussian \eqref{eq:Influence}, which the fracture examples use. The LPS relations use $\nu = 1/3$. BB-PD cannot represent this value in 3D, so its micromodulus follows from $E$ through \eqref{eq:Micromodulus}, evaluated exactly. We compare the standard scheme with Q0 and Q2, each in full and reduced form. The script that computes the errors and the resulting data are available with the quadrature rules (Remark~\ref{remark:WeightsData}).
+This example asks which rules keep the discrete dispersion relations close to the exact ones. We fix the horizon at $\delta = 1 \unit{mm}$, take $m = 3$ to $6$, so that $\Delta x = \delta / m$, and evaluate wavenumbers up to $k = \pi / \delta$. The exact relations are then the same for all $m$, and only the discretization changes. Both influence functions of Section~\ref{subsec:BBPD} are considered: $\underline{\omega} = 1$ and the Gaussian \eqref{eq:Influence}, which the fracture examples use. The LPS relations use $\nu = 1/3$. BB-PD cannot represent this value in 3D, so its micromodulus follows from $E$ through \eqref{eq:Micromodulus}, evaluated exactly. We compare the standard scheme with Q2 and Q4, each in full and reduced form. Each model uses its own rules, derived for the influence function at hand. The script that computes the errors and the resulting data are available with the quadrature rules (Remark~\ref{remark:WeightsData}).
 
-Figures~\ref{fig:DispersionConstM3}--\ref{fig:DispersionConstM6} show the dispersion errors of both models with $\underline{\omega} = 1$ for $m = 3$ to $6$, and Figs.~\ref{fig:DispersionGaussM3}--\ref{fig:DispersionGaussM6} show them with the Gaussian influence function. Table~\ref{table:DispersionSummary} summarizes both influence functions by the mean of $|e_{\omega}|/c_{0}$ over the wavenumbers evaluated. For BB-PD, Q2 has a smaller error than the standard scheme in every case. The factor lies between two and fourteen with $\underline{\omega} = 1$ and between two and thirty with the Gaussian influence function. Q0 behaves the opposite way: its error exceeds that of the standard scheme by a factor between two and twenty-four. With the single condition on $1/r^{2}$, the row-space property of Section~\ref{subsec:Sphere} makes the weights proportional to $1/r^{2}$ wherever the constraints are inactive. Most of the weight then sits near the source node, where the integrands of \eqref{eq:DispersionBB} and \eqref{eq:DispersionLPS} are small.
+Figures~\ref{fig:DispersionConstM3}--\ref{fig:DispersionConstM6} show the dispersion errors of both models with $\underline{\omega} = 1$ for $m = 3$ to $6$, and Figs.~\ref{fig:DispersionGaussM3}--\ref{fig:DispersionGaussM6} show them with the Gaussian influence function. Table~\ref{table:DispersionSummary} summarizes both influence functions by the mean of $|e_{\omega}|/c_{0}$ over the wavenumbers evaluated. For BB-PD, Q4 has a much smaller error than the standard scheme in every case. The factor lies between seven and about $460$ with $\underline{\omega} = 1$ and between five and about $100$ with the Gaussian influence function. Near $k = 0$, the Q4 curves are flat: the relative error at $k = 10 \unit{m^{-1}}$ is at most $2 \times 10^{-7}$, against $2 \times 10^{-2}$ to $8 \times 10^{-2}$ for the standard scheme. Q4 thus reproduces the wave speeds exactly, as Section~\ref{subsec:ModifiedBasis} predicts, and its error grows only with the wavenumber. Q2 behaves the opposite way. It is below the standard scheme only for $m = 3$ with $\underline{\omega} = 1$, and elsewhere its error is up to thirteen times larger. With $p = 3$ and degree two, the only condition that survives the symmetry of the cube is the one on $\underline{\omega} / r$. The row-space property of Section~\ref{subsec:Sphere} then makes the weights proportional to $1/r$, so most of the weight sits near the source node, where the integrands of \eqref{eq:DispersionBB} are small.
 %
 \begin{figure}
   \centering
@@ -469,46 +494,46 @@ Figures~\ref{fig:DispersionConstM3}--\ref{fig:DispersionConstM6} show the disper
 \end{figure}
 %
 
-The LPS model behaves differently. For longitudinal waves, its standard scheme is six to ten times more accurate than that of BB-PD. For transverse waves the gain is smaller, and for $m = 3$ there is none. The weighted volume $q$ is computed with the same rule as the other integrals. A rule that misses part of the horizon volume therefore also underestimates $q$, and the two errors largely cancel in \eqref{eq:DispersionLPS}. In BB-PD the micromodulus is fixed by the exact integral, and nothing cancels the error. For LPS, Q2 is more accurate than the standard scheme in four of the eight cases for each influence function. It is less accurate for $m = 3$ L, $m = 5$ T and $m = 6$ L and T. The modified basis thus brings no consistent gain for LPS. Q0 again has the largest errors for longitudinal waves, although for transverse waves with $m = 3$ and $4$ it is more accurate than the standard scheme.
+The LPS model behaves differently. For longitudinal waves, its standard scheme is six to ten times more accurate than that of BB-PD. For transverse waves the gain is smaller, and for $m = 3$ there is none. The weighted volume $q$ is computed with the same rule as the other integrals. A rule that misses part of the horizon volume therefore also underestimates $q$, and the two errors largely cancel in \eqref{eq:DispersionLPS}. In BB-PD the micromodulus is fixed by the exact integral, and nothing cancels the error. Even so, Q4 is more accurate than the standard scheme in fifteen of the sixteen LPS cases. Its long-wave limit is again exact, with relative errors at $k = 10 \unit{m^{-1}}$ of at most $3 \times 10^{-7}$. For $m \geq 4$ its error is three to twelve times smaller. For longitudinal waves with $m = 3$, the two are close: Q4 is $3\%$ more accurate with $\underline{\omega} = 1$ and $5\%$ less accurate with the Gaussian influence function. Q2 is below the standard scheme in four of the eight cases with $\underline{\omega} = 1$ and in two with the Gaussian influence function, so degree two brings no consistent gain for LPS either.
 %
 \begin{table}
   \centering
   \small
-  \caption{Mean normalized dispersion error $|e_{\omega}|/c_{0}$ [$\mathrm{m}^{-1}$] over $0 < k \leq \pi / \delta$, with $\delta = 1 \unit{mm}$, for longitudinal (L) and transverse (T) waves and both influence functions. The standard scheme is the same for full and reduced columns.}
+  \caption{Mean normalized dispersion error $|e_{\omega}|/c_{0}$ [$\mathrm{m}^{-1}$] over $0 < k \leq \pi / \delta$, with $\delta = 1 \unit{mm}$, for longitudinal (L) and transverse (T) waves and both influence functions. Each model uses its own rules. The standard scheme is the same for full and reduced rules.}
   \label{table:DispersionSummary}
   \begin{tabular}{cccccccccccc}
     \toprule
     & & \multicolumn{5}{c}{BB-PD} & \multicolumn{5}{c}{LPS} \\
     \cmidrule(lr){3-7} \cmidrule(lr){8-12}
-    $m$ & wave & standard & Q0 & Q2 & Q0-R & Q2-R & standard & Q0 & Q2 & Q0-R & Q2-R \\
+    $m$ & wave & standard & Q2 & Q4 & Q2-R & Q4-R & standard & Q2 & Q4 & Q2-R & Q4-R \\
     \midrule
     \multicolumn{12}{c}{Constant influence function, $\underline{\omega} = 1$} \\
     \midrule
-    \multirow{2}{*}{$3$} & L & $92.7$  & $238.8$ & $45.4$ & $319.3$ & $9.9$  & $14.9$ & $27.4$ & $15.8$ & $29.6$ & $30.2$ \\
-                         & T & $22.6$  & $166.3$ & $10.1$ & $269.5$ & $9.4$  & $36.6$ & $25.6$ & $35.8$ & $0.7$  & $22.7$ \\
-    \multirow{2}{*}{$4$} & L & $105.9$ & $481.5$ & $29.1$ & $603.2$ & $23.4$ & $13.0$ & $48.9$ & $10.5$ & $78.9$ & $30.5$ \\
-                         & T & $57.1$  & $313.6$ & $16.4$ & $418.7$ & $29.6$ & $13.5$ & $10.5$ & $10.0$ & $6.0$  & $3.3$ \\
-    \multirow{2}{*}{$5$} & L & $80.7$  & $611.6$ & $23.0$ & $395.6$ & $25.7$ & $9.2$  & $41.5$ & $5.2$  & $27.5$ & $17.6$ \\
-                         & T & $41.5$  & $380.5$ & $2.9$  & $245.7$ & $14.1$ & $11.4$ & $14.4$ & $12.9$ & $2.7$  & $6.0$ \\
-    \multirow{2}{*}{$6$} & L & $51.7$  & $698.6$ & $18.0$ & $568.6$ & $27.9$ & $5.4$  & $34.9$ & $9.8$  & $33.2$ & $7.8$ \\
-                         & T & $21.3$  & $426.3$ & $7.6$  & $336.7$ & $2.8$  & $11.3$ & $17.1$ & $15.9$ & $19.5$ & $16.9$ \\
+    \multirow{2}{*}{$3$} & L & $92.7$ & $76.8$ & $5.7$ & $70.2$ & $0.82$ & $14.9$ & $15.8$ & $14.4$ & $30.2$ & $13.6$ \\
+                         & T & $22.6$ & $21.9$ & $3.0$ & $51.4$ & $6.0$ & $36.6$ & $35.8$ & $6.5$ & $22.7$ & $4.7$ \\
+    \multirow{2}{*}{$4$} & L & $105.9$ & $157.8$ & $5.0$ & $217.2$ & $13.6$ & $13.0$ & $10.5$ & $2.8$ & $30.5$ & $11.4$ \\
+                         & T & $57.1$ & $100.2$ & $0.18$ & $161.1$ & $0.93$ & $13.5$ & $10.0$ & $1.7$ & $3.3$ & $2.7$ \\
+    \multirow{2}{*}{$5$} & L & $80.7$ & $181.0$ & $2.1$ & $126.8$ & $3.5$ & $9.2$ & $5.2$ & $1.0$ & $17.6$ & $16.9$ \\
+                         & T & $41.5$ & $106.6$ & $1.1$ & $81.8$ & $10.9$ & $11.4$ & $12.9$ & $1.8$ & $6.0$ & $12.5$ \\
+    \multirow{2}{*}{$6$} & L & $51.7$ & $188.7$ & $0.11$ & $168.1$ & $0.29$ & $5.4$ & $9.8$ & $0.46$ & $7.8$ & $3.5$ \\
+                         & T & $21.3$ & $105.3$ & $2.3$ & $89.1$ & $1.3$ & $11.3$ & $15.9$ & $1.9$ & $16.9$ & $2.0$ \\
     \midrule
     \multicolumn{12}{c}{Gaussian influence function \eqref{eq:Influence}} \\
     \midrule
-    \multirow{2}{*}{$3$} & L & $66.6$ & $127.5$ & $15.9$ & $204.0$ & $13.5$ & $10.6$ & $47.8$ & $14.1$ & $72.0$ & $4.7$ \\
-                         & T & $26.1$ & $140.3$ & $13.0$ & $271.6$ & $50.8$ & $26.1$ & $9.2$  & $22.0$ & $27.2$ & $5.0$ \\
-    \multirow{2}{*}{$4$} & L & $74.5$ & $375.1$ & $9.6$  & $483.3$ & $32.3$ & $12.2$ & $60.0$ & $11.7$ & $91.1$ & $26.6$ \\
-                         & T & $43.1$ & $265.7$ & $1.4$  & $377.0$ & $1.9$  & $10.1$ & $7.2$  & $7.8$  & $11.7$ & $2.2$ \\
-    \multirow{2}{*}{$5$} & L & $57.1$ & $521.9$ & $5.1$  & $303.5$ & $22.6$ & $8.7$  & $52.6$ & $5.1$  & $49.0$ & $4.1$ \\
-                         & T & $31.0$ & $336.5$ & $2.6$  & $192.8$ & $21.8$ & $8.4$  & $11.5$ & $9.8$  & $2.4$  & $4.6$ \\
-    \multirow{2}{*}{$6$} & L & $37.1$ & $622.1$ & $11.6$ & $485.5$ & $13.5$ & $4.9$  & $46.2$ & $6.2$  & $42.6$ & $4.8$ \\
-                         & T & $16.5$ & $387.4$ & $4.2$  & $286.6$ & $5.4$  & $8.2$  & $14.3$ & $11.8$ & $18.3$ & $12.5$ \\
+    \multirow{2}{*}{$3$} & L & $66.6$ & $162.5$ & $13.2$ & $188.3$ & $8.5$ & $10.6$ & $29.0$ & $11.1$ & $13.1$ & $14.3$ \\
+                         & T & $26.1$ & $135.7$ & $1.6$ & $221.2$ & $4.3$ & $26.1$ & $16.8$ & $11.7$ & $3.2$ & $9.8$ \\
+    \multirow{2}{*}{$4$} & L & $74.5$ & $274.2$ & $8.9$ & $325.6$ & $14.0$ & $12.2$ & $25.0$ & $3.7$ & $37.1$ & $8.0$ \\
+                         & T & $43.1$ & $188.6$ & $1.5$ & $253.9$ & $2.5$ & $10.1$ & $9.8$ & $2.8$ & $5.6$ & $2.4$ \\
+    \multirow{2}{*}{$5$} & L & $57.1$ & $324.2$ & $6.3$ & $284.5$ & $4.8$ & $8.7$ & $18.3$ & $1.6$ & $15.7$ & $37.2$ \\
+                         & T & $31.0$ & $207.4$ & $0.83$ & $194.2$ & $7.8$ & $8.4$ & $11.1$ & $1.9$ & $4.5$ & $14.8$ \\
+    \multirow{2}{*}{$6$} & L & $37.1$ & $350.7$ & $4.4$ & $317.0$ & $4.7$ & $4.9$ & $13.4$ & $0.83$ & $15.1$ & $5.4$ \\
+                         & T & $16.5$ & $217.4$ & $0.16$ & $188.5$ & $0.56$ & $8.2$ & $12.4$ & $1.9$ & $12.4$ & $2.5$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 %
 
-The reduced rules use between $18\%$ and $56\%$ of the family nodes. With $\underline{\omega} = 1$, Q2-R stays below the standard scheme in all BB-PD cases. This is how the subsets were selected (Section~\ref{subsec:ReducedRules}), so this part of the test is not independent. With the Gaussian influence function, Q2-R is below the standard scheme in seven of the eight BB-PD cases, the exception being transverse waves with $m = 3$. For LPS, Q2-R is below the standard scheme in only three of the eight cases with $\underline{\omega} = 1$, and in six with the Gaussian influence function. In some cases Q2-R is more accurate than the full Q2, for example for longitudinal waves with $m = 3$. The subsets were tuned to one model and one influence function, and their accuracy does not carry over reliably to the others.\todo{Revisit the reduced subsets, in particular for $m = 3$ (BB-PD, T, Gaussian) and for LPS.}
+The reduced rules use between $18\%$ and $56\%$ of the family nodes. For BB-PD, Q4-R stays below the standard scheme in all sixteen cases, by a factor between about four and $180$. In some cases it is even more accurate than the full Q4, for example for longitudinal waves with $m = 3$. The subsets were selected with BB-PD and $\underline{\omega} = 1$ (Section~\ref{subsec:ReducedRules}), so for that combination this part of the test is not independent. For LPS, Q4-R is below the standard scheme in six of the eight cases with $\underline{\omega} = 1$ and in four with the Gaussian influence function. It fails for both waves with $m = 5$, whose subset is the smallest, with $92$ of $514$ nodes, and with the Gaussian influence function also for longitudinal waves with $m = 3$ and $6$. Q2-R is less accurate than the standard scheme in all BB-PD cases but one. The subsets thus carry over well to the other influence function for BB-PD, but not reliably to LPS.
 
 \subsection{Example~2: Crack branching in a pre-cracked plate}\label{subsec:Example2}
 
@@ -522,14 +547,14 @@ Dynamic crack branching is a standard test for PD fracture models \cite{ha2010st
 \end{figure}
 %
 
-The grid spacing is $\Delta x = 0.25 \unit{mm}$ in all directions, giving $1{,}355{,}781$ nodes, and the horizon is $\delta = 5 \Delta x$. We run $5000$ steps of $\Delta t = 10 \unit{ns}$. The reduced simulations use Q2-R for $m = 5$, with $92$ active nodes out of $514$.
+The grid spacing is $\Delta x = 0.25 \unit{mm}$ in all directions, giving $1{,}355{,}781$ nodes, and the horizon is $\delta = 5 \Delta x$. We run $5000$ steps of $\Delta t = 10 \unit{ns}$. The reduced simulations use Q4-R for $m = 5$, with $92$ active nodes out of $514$.\todo{Examples~2--4 were run with the earlier reduced weights (degree two, divided by $r^{2}$, $\underline{\omega}$ not in the basis). Rerun all three with the Q4-R weights of each model for the Gaussian influence function, and update the damage figures, the run times and the text.}
 
 Figure~\ref{fig:Example2Damage} shows the damage at the mid-plane at the end of the simulation. For both models, the reduced rule reproduces the crack of the standard scheme: the straight segment, the branching point and the two branches. The branches of LPS open at a slightly wider angle than those of BB-PD, with either rule. The reduced rule shortens the run time by $23\%$ for BB-PD and by $21\%$ for LPS (Table~\ref{table:RunTimes}).
 %
 \begin{figure}
   \centering
   \includegraphics[width=\textwidth]{Figures/Example2-Damage}
-  \caption{Damage at the mid-plane of Example~2 after $5000$ steps ($m = 5$). Top: BB-PD; bottom: LPS; left: standard scheme; right: reduced rule Q2-R.}
+  \caption{Damage at the mid-plane of Example~2 after $5000$ steps ($m = 5$). Top: BB-PD; bottom: LPS; left: standard scheme; right: reduced rule Q4-R.}
   \label{fig:Example2Damage}
 \end{figure}
 %
@@ -546,7 +571,7 @@ This example has several crack tips that grow at the same time. A square plate o
 \end{figure}
 %
 
-The grid spacing is $\Delta x = 0.1 \unit{mm}$ and the horizon $\delta = 3 \Delta x$. We run $6500$ steps of $\Delta t = 5 \unit{ns}$. The reduced simulations use Q2-R for $m = 3$, with $68$ active nodes out of $122$.
+The grid spacing is $\Delta x = 0.1 \unit{mm}$ and the horizon $\delta = 3 \Delta x$. We run $6500$ steps of $\Delta t = 5 \unit{ns}$. The reduced simulations use Q4-R for $m = 3$, with $68$ active nodes out of $122$.
 
 Figure~\ref{fig:Example3Damage} compares the damage at the mid-plane. A crack grows from the left pre-crack to the left edge, and one crack grows from each inclined pre-crack, turning horizontal toward the right edge. The reduced rule reproduces these paths for both models. The run time drops by $23\%$ for BB-PD and by $26\%$ for LPS.
 %
@@ -570,7 +595,7 @@ The last example involves the interaction and coalescence of two cracks. The pla
 \end{figure}
 %
 
-The grid is that of Example~3, with $\delta = 4 \Delta x$. We run $3500$ steps of $\Delta t = 5 \unit{ns}$. The reduced simulations use Q2-R for $m = 4$, with $116$ active nodes out of $256$.
+The grid is that of Example~3, with $\delta = 4 \Delta x$. We run $3500$ steps of $\Delta t = 5 \unit{ns}$. The reduced simulations use Q4-R for $m = 4$, with $116$ active nodes out of $256$.
 
 In Fig.~\ref{fig:Example4Damage}, the inner tips of the two pre-cracks join through a short crack near the center of the plate. The outer tips grow toward the left and right edges. Again, the reduced rule reproduces the crack paths of the standard scheme for both models. The run time drops by $21\%$ for BB-PD and by $23\%$ for LPS.
 %
@@ -588,11 +613,11 @@ Table~\ref{table:RunTimes} collects the run times of Examples~2--4. The reduced 
 %
 \begin{table}
   \centering
-  \caption{Run times of the fracture examples with the standard scheme and the reduced rule Q2-R.}
+  \caption{Run times of the fracture examples with the standard scheme and the reduced rule Q4-R.}
   \label{table:RunTimes}
   \begin{tabular}{cccccc}
     \toprule
-    example & $m$ & model & standard [s] & Q2-R [s] & saving \\
+    example & $m$ & model & standard [s] & Q4-R [s] & saving \\
     \midrule
     \multirow{2}{*}{2} & \multirow{2}{*}{5} & BB-PD & $3587.2$  & $2767.4$ & $22.9\%$ \\
                        &                    & LPS   & $11287.9$ & $8972.7$ & $20.5\%$ \\
@@ -610,9 +635,9 @@ The fracture comparisons have limits. Agreement is judged by eye from damage map
 
 \section{Conclusions}\label{sec:Conclusions}
 
-We constructed quadrature rules for complete spherical horizons on the uniform grid of meshfree PD. The weights are positive and follow from exactness conditions with a minimum-norm choice, as in the earlier 2D rules. The new element is the basis, in which each monomial is divided by the squared bond length. This factor appears in the PD force when the bond direction is not linearized. Reduced rules assign weights to a symmetric subset of the family only, and the same weights serve BB-PD and the LPS model without change.
+We constructed quadrature rules for complete spherical horizons on the uniform grid of meshfree PD. The weights are positive and follow from exactness conditions with a minimum-norm choice, as in the earlier 2D rules. The new element is the basis, adapted to the kernel of each model. Its monomials are divided by the power of the bond length in the linearized force: the cube for BB-PD and the square for LPS. The influence function enters the exactness conditions as a weight function, with closed-form moments for the constant and the Gaussian influence functions. Reduced rules assign weights to a symmetric subset of the family only.
 
-The tests show that the basis matters more than the degree of polynomial exactness. A Cartesian basis of degree two was not uniformly better than the standard scheme, even on functions of the PD type. With the modified basis of degree two, the dispersion errors of BB-PD were smaller than those of the standard scheme. This held for all horizon ratios from three to six and for both a constant and a Gaussian influence function. With degree zero they were larger. For LPS, the standard scheme computes the weighted volume with the same rule, which cancels much of its volume error. There the degree-two rule was more accurate in only half of the cases. The reduced rules, selected for BB-PD with a constant influence function, did not keep their accuracy in every case with the other model and influence function. In three 3D fracture problems, the reduced rules reproduced the crack paths of the standard scheme for both models. They saved about a fifth to a quarter of the run time.
+The tests show that both the basis and the degree matter. A Cartesian basis of degree two was not uniformly better than the standard scheme, even on functions of the PD type. With the kernel-adapted basis of degree four, the rules integrate the linearized force of each model exactly for quadratic displacement fields and reproduce the wave speeds exactly. Their dispersion errors were smaller than those of the standard scheme in all BB-PD cases, by a factor between five and several hundred, and in fifteen of sixteen LPS cases. This held for horizon ratios from three to six and for both a constant and a Gaussian influence function. With degree two, the errors were mostly larger than those of the standard scheme. For LPS, the standard scheme computes the weighted volume with the same rule, which cancels much of its volume error, so the gain was smaller there. The reduced rules, selected for BB-PD with a constant influence function, kept their accuracy for BB-PD with the Gaussian influence function, but not in every case for LPS. In three 3D fracture problems, the reduced rules reproduced the crack paths of the standard scheme for both models. They saved about a fifth to a quarter of the run time.
 
 The rules cover complete horizons only, so nodes near surfaces and cracks still use the standard scheme. The reduced subsets were found by trial and error and selected by the same dispersion test used to assess them. A systematic search for subsets, rules for incomplete horizons in 3D, and quantitative crack-path measures are the next steps.
 

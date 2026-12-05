@@ -22,27 +22,30 @@ neighborhoods by polynomial exactness, plus reduced (sparse) rules. Not done bef
 Contribution.
 1. Quadrature weights on the cubic grid for complete spherical horizons, m = 3 to 6,
    with positivity-constrained least-norm weights (same optimization as the 2D work).
-2. A modified basis: each Cartesian monomial divided by r^2, so that the exactness
-   conditions match the radial singularity of PD integrands. [Q1: justification]
+2. A kernel-adapted basis: each Cartesian monomial divided by the power of r in the linearized
+   force (r^3 for BB-PD, r^2 for LPS), with the influence function built into the exactness
+   conditions (closed-form radial moments for constant and Gaussian omega). Degree 4 makes the
+   rules exact for the linearized force of every quadratic displacement field, hence exact wave
+   speeds. (Decided 2026-12-05, replacing the shared 1/r^2 basis of degree 0 and 2; a 1/r basis
+   for LPS was tested and did not help.)
 3. Reduced rules in 3D (fewer active nodes, same horizon), selected by dispersion error.
-4. Use of the same weights, unchanged, in BB-PD (PMB) and OSB-PD (LPS).
+4. Rules for both BB-PD (PMB) and OSB-PD (LPS, Silling et al. 2007), one set per model and omega.
 5. Weights published as ready-to-use tables (supplementary data). [Q7: where]
 
 Main claim and evidence.
-- C1: With the modified basis, degree-2 weights integrate r^-2-type functions exactly and
-  beat both the standard scheme and the unmodified 3D extension. Evidence: test functions
-  g1-g4, m = 3 (Tables 2-3). [Caveat: g1-g3 lie in the span of the basis, so exactness is by
-  construction; only g4 is a real test. The text must say so. Q2]
-- C2: Degree-2 modified weights (full) give smaller dispersion errors than the standard scheme
-  for BB-PD, m = 3 to 6, L and T, with constant and Gaussian influence functions (factor 2-30).
-  Degree-0 weights are worse in every BB case. For LPS (q computed with the same rule), the
-  standard scheme is already much more accurate and Q2 wins only 4 of 8 cases. Reduced Q2-R:
-  below standard in all BB cases with omega = 1 (how they were selected), 7/8 BB Gaussian,
-  6/8 LPS Gaussian, 3/8 LPS constant. Evidence: dispersion/dispersion.py (recomputed
-  2026-12-05; the earlier LPS CSVs did not follow the stated model).
-- C3: Reduced degree-2 rules keep the crack paths of the standard scheme in 3D fracture with
+- C1: Q4 integrates p1/r^p and p2/r^p exactly (by construction) and has the smallest error for
+  the degree-6 numerator p3 in both models and for the non-polynomial p4 in BB-PD; for p4/r^2
+  (LPS) Q2 is better than Q4. C2 (Cartesian) is not uniformly better than the standard scheme.
+  Evidence: Tables 1-2, m = 3.
+- C2: Full Q4 gives smaller dispersion errors than the standard scheme in all 16 BB-PD cases
+  (factor 5-460) and 15 of 16 LPS cases (exception: m = 3 L, Gaussian, 5% worse); long-wave
+  relative error <= 3e-7 at k = 10/m. Q2 (degree 2) is mostly worse than the standard scheme.
+  Reduced Q4-R: below standard in all 16 BB cases, 6/8 LPS constant, 4/8 LPS Gaussian (fails
+  at m = 5). Evidence: dispersion/dispersion.py, summary.csv (2026-12-05).
+- C3: Reduced rules keep the crack paths of the standard scheme in 3D fracture with
   about 21-26% less run time. Evidence: three fracture examples, BB and OSB, visual comparison
   of damage and wall-clock times. [No quantitative crack-path measure; Q5, Q6]
+  [The runs used the earlier Q2-R weights (1/r^2, no omega); they must be rerun with Q4-R.]
 
 Examples.
 - Ex. 1, dispersion (verification against the exact integral dispersion relations):
@@ -55,7 +58,7 @@ Examples.
 Limitations to state.
 - Weights only for complete neighborhoods; near boundaries and cracks the draft does not
   say what is used. [Q3]
-- Only m = 3 to 6, degree <= 2 (cost of the optimization).
+- Only m = 3 to 6, degree <= 4.
 - Fracture comparisons are against the standard scheme, not experiments; agreement is visual.
 
 ## Data facts (checked from the CSVs)
@@ -72,7 +75,7 @@ Limitations to state.
 
 ## Planned outline (one line per paragraph)
 
-Abstract: 3D PD integration problem; gap; modified-basis weights; reduced rules; BB and OSB;
+Abstract: 3D PD integration problem; gap; kernel-adapted weights; reduced rules; BB and OSB;
 dispersion and three fracture tests; finding in words.
 
 1. Introduction
@@ -93,9 +96,9 @@ dispersion and three fracture tests; finding in words.
    3.1 Quadrature by polynomial exactness (1D illustration, positivity).
    3.2 The 2D disk rule of Sotudeh et al. (short).
    3.3 Extension to the sphere: unknowns, equations, optimization, symmetry.
-   3.4 Modified basis with r^-2 and the origin.
-   3.5 Test: integration of g1-g4 (Tables 1-3).
-   3.6 Use in OSB-PD (same weights).
+   3.4 Kernel-adapted basis (r^-3 BB, r^-2 LPS), degree 4, omega moments.
+   3.5 Test: integration of p1-p4 over r^3 and r^2 (Tables 1-2).
+   3.6 Use in the PD models (one rule per model and omega).
 4. Reduced quadratures and dispersion analysis
    4.1 Reduced rules: idea and selection. [Q4]
    4.2 Dispersion relations, BB (L, T; V = T by symmetry).
@@ -118,6 +121,8 @@ Q1. Basis r^-2. The draft says the PMB kernel has a factor 1/r^2. With constant 
     dispersion integrand is (1 - cos kx) x^2 / xi^3, also O(1/r) in size. Where does 1/r^2
     come from? (Maybe the influence of eta ~ xi cancels one power?) The justification must
     be correct in the paper.
+    [Resolved 2026-12-05: the basis now uses the power of the linearized force, r^-3 for BB
+    and r^-2 for LPS; Section 2 states the count.]
 Q2. Origin. With the source node excluded, the integrand is never evaluated at r = 0, and
     p/r^2 is integrable in 3D. Is the cut-off eps = 1e-5 needed at all, and in which units
     (absolute in m, or relative to dx)?
