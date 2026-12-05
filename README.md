@@ -56,11 +56,13 @@ paper/
     *.tex                TikZ sources of the schematics (standalone)
     *.plt                gnuplot scripts of the plots
     *.pdf, *.eps         built figures, used by main.tex
-    data/dispersion/     dispersion errors, BB and OSB, m = 3..6, L/T/V waves, full and reduced rules
+    data/dispersion/     dispersion errors, BB and LPS, both influence functions, m = 3..6, full and
+                         reduced rules (written by dispersion/dispersion.py)
     data/damage/         damage fields of Examples 2-4, standard and reduced rules
 quadrature/               supplementary data: points and weights of the Q0 and Q2 rules, full and
                           reduced, m = 3..6 (PDF and Markdown tables, CSV, JSON), the Python
                           code that derives them and a check script; see its README
+dispersion/               dispersion.py, the Python code of Example 1 (dispersion errors)
 ```
 
 The raw simulation output (four zip archives, about 67 MB) is not in the repository.
@@ -82,19 +84,21 @@ The figures are already built. To rebuild them, run from `paper/Figures`:
 
 ```
 pdflatex Horizon-Grid                          # each TikZ schematic
-gnuplot -e "fmt='pdf'" Dispersion-BB-M3.plt    # PDF of a plot
-gnuplot Dispersion-BB-M3.plt                   # EPS of a plot
-gnuplot -e "rel=1" Dispersion-BB-M3.plt        # relative-error version
+gnuplot -e "m=3" Dispersion.plt                # dispersion plot, Gaussian influence function (PDF)
+gnuplot -e "m=3; om='const'" Dispersion.plt    # the same with a constant influence function
+gnuplot -e "m=3; rel=1" Dispersion.plt         # relative-error version; add fmt='eps' for EPS
 ```
 
 The plots use the STIX Two Text font through gnuplot's cairo terminals.
 
 ## Data format
 
-Dispersion files (`data/dispersion/<model>-<Total|Reduce>-M<m>-<L|T|V>.csv`) hold the wavenumber
-k [1/m] and the errors |omega_h - omega| of the standard scheme and of the Q0 and Q2 rules, all
-divided by the bar wave speed c0 = sqrt(E/rho), so they are in 1/m; the last column is the exact
-omega/c0. The horizon is delta = 1 mm for every m, and the grid spacing is delta/m.
+Dispersion files (`data/dispersion/<BB|LPS>-<const|gauss>-<Full|Reduced>-M<m>.csv`) hold the
+wavenumber k [1/m], the errors omega - omega_h of the standard scheme and of the Q0 and Q2 rules
+for longitudinal and then transverse waves, and the exact omega of both waves, all divided by the
+bar wave speed c0 = sqrt(E/rho), so they are in 1/m. The horizon is delta = 1 mm for every m, and
+the grid spacing is delta/m. `summary.csv` holds the mean |error| over 0 < k <= pi/delta (paper,
+summary table of Example 1). To regenerate them: `python dispersion/dispersion.py` (needs numpy).
 
 Damage files (`data/damage/Ex<n>-<model>-<standard|reduced>.csv`) hold x [mm], y [mm] and the
 damage on the mid-thickness plane; the first line names the source run.

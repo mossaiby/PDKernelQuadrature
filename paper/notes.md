@@ -33,11 +33,13 @@ Main claim and evidence.
   beat both the standard scheme and the unmodified 3D extension. Evidence: test functions
   g1-g4, m = 3 (Tables 2-3). [Caveat: g1-g3 lie in the span of the basis, so exactness is by
   construction; only g4 is a real test. The text must say so. Q2]
-- C2: Degree-2 modified weights give smaller dispersion errors than the standard scheme for
-  m = 3 to 6, all modes, BB and OSB, total and reduced. Evidence: dispersion data. Data check:
-  true in every case (mean |e| 2 to 200 times smaller). Degree-0 weights are WORSE than the
-  standard scheme in every case (3 to 14 times). The draft claims "consistently improved";
-  this holds only for degree 2 and the text must say so.
+- C2: Degree-2 modified weights (full) give smaller dispersion errors than the standard scheme
+  for BB-PD, m = 3 to 6, L and T, with constant and Gaussian influence functions (factor 2-30).
+  Degree-0 weights are worse in every BB case. For LPS (q computed with the same rule), the
+  standard scheme is already much more accurate and Q2 wins only 4 of 8 cases. Reduced Q2-R:
+  below standard in all BB cases with omega = 1 (how they were selected), 7/8 BB Gaussian,
+  6/8 LPS Gaussian, 3/8 LPS constant. Evidence: dispersion/dispersion.py (recomputed
+  2026-12-05; the earlier LPS CSVs did not follow the stated model).
 - C3: Reduced degree-2 rules keep the crack paths of the standard scheme in 3D fracture with
   about 21-26% less run time. Evidence: three fracture examples, BB and OSB, visual comparison
   of damage and wall-clock times. [No quantitative crack-path measure; Q5, Q6]
@@ -61,11 +63,12 @@ Limitations to state.
 - Family sizes on the cubic grid, source node excluded: 122, 256, 514, 924 (m = 3..6). The
   draft's 123, 257, 515, 925 include the source node.
 - First octant incl. axes: 28 nodes for m = 3 (matches Table 1).
-- Dispersion CSVs: k from 0 to pi/dx (dx = 1 mm, k in 1/m); columns: standard, N_P = 0,
-  N_P = 2. All errors >= 0 (numerical frequency below exact).
+- Dispersion CSVs: written by dispersion/dispersion.py; k from 0 to pi/delta (delta = 1 mm,
+  k in 1/m); one file per model, influence function, node set and m, L and T columns.
 - T and V curves coincide by symmetry, except reduced m = 6 (T error 0.1, V error 11 for
   degree 2): the reduced m = 6 point set is not symmetric under y <-> z. [Q4]
-- BB and OSB errors differ by a few percent only.
+- (Old data; superseded) BB and OSB errors differed by a few percent only. With the recomputed
+  data, the LPS standard scheme is 6-10 times more accurate than BB for L waves.
 
 ## Planned outline (one line per paragraph)
 
@@ -100,7 +103,7 @@ dispersion and three fracture tests; finding in words.
    4.4 Discrete dispersion relations with a general quadrature.
 5. Numerical examples
    Opening paragraph: shared settings (material, time integration, damage, hardware).
-   5.1 Example 1: dispersion analysis (figures for BB, summary table BB and OSB).
+   5.1 Example 1: dispersion analysis (figures for BB and LPS, Gaussian; table for both influence functions).
    5.2 Example 2: crack branching (schematic, damage maps, timing table).
    5.3 Example 3: three pre-cracks.
    5.4 Example 4: two parallel pre-cracks.

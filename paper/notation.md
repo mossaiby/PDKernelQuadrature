@@ -48,7 +48,7 @@ Use one term per concept throughout the paper.
 | s, s0 | bond stretch, critical stretch | - |
 | chi | bond status (1 intact, 0 broken) | - |
 | phi | damage | - |
-| omega (underlined) | influence function exp(-xi^2/delta^2) | - |
+| omega (underlined) | influence function, 1 or exp(-xi^2/delta^2); used in BB-PD and LPS | - |
 | q | weighted volume | m^5 |
 | theta | dilatation | - |
 | kappa, mu | bulk and shear moduli | Pa |
