@@ -14,7 +14,8 @@ w_i (paper, eqs. DispersionBB, DilatationAmplitude, DispersionLPS; the LPS model
 
 with J = L (x_J = x) or T (x_J = y). Every integral, q included, uses the rule. Each model and
 influence function uses its own Q2 and Q4 rules from ../quadrature/quadrature-rules.json (BB-PD:
-basis x^a y^b z^c / r^3, LPS: x^a y^b z^c / r^2, both with the influence function built in). The exact
+basis x^a y^b z^c / r^3, LPS: x^a y^b z^c / r^2, both with the influence function built in; the
+weights of LPS Q4 are dispersion-optimal for nu = 1/3, see ../quadrature/family.py). The exact
 frequency uses the same formulas with the integrals evaluated by Gauss-Legendre quadrature in
 spherical coordinates. The micromodulus is calibrated so that BB-PD reproduces the dilatational
 wave speed of CCM for nu = 1/4:  c = 3 E / (pi int_0^delta omega(r) r^3 dr).
@@ -180,7 +181,7 @@ def main():
     with open(os.path.join(OUT, "summary.csv"), "w", newline="\n") as f:
         f.write("model,omega,set,m,wave,std,Q2,Q4\n")
         for row in summary:
-            f.write(",".join(map(str, row[:5])) + "," + ",".join(f"{v:.4f}" for v in row[5:]) + "\n")
+            f.write(",".join(map(str, row[:5])) + "," + ",".join(f"{v:.6g}" for v in row[5:]) + "\n")
 
 
 if __name__ == "__main__":

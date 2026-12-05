@@ -11,14 +11,19 @@ A rule integrates omega(r) f(x) over the ball, where omega is the influence func
 
     int omega(r) f(x) dV  ~  sum_i w_i omega(r_i) f(x_i).
 
-For a basis phi_1, ..., phi_Nb the weights solve (paper, eqs. ExactnessConditions, Optimization)
+For a basis phi_1, ..., phi_Nb the weights satisfy the exactness conditions (paper, eq.
+ExactnessConditions)
 
-    min sum_i w_i^2   subject to   A w = g,   w_i > 0,
+    A w = g,   w_i > 0,
 
-with A_ai = omega(r_i) phi_a(x_i) and g_a the exact integral of omega phi_a over the ball. When no
-positivity constraint is active, the solution is the minimum-norm solution of A w = g. The script
-computes it and stops with an error if any weight is not positive, since the constrained problem
-would then need a different solver.
+with A_ai = omega(r_i) phi_a(x_i) and g_a the exact integral of omega phi_a over the ball. The
+conditions leave weights free, which are fixed as follows (family.py):
+    BB-PD, Q2 and Q4; LPS, Q2:   the minimum-norm solution, min sum_i w_i^2 (paper, eq.
+                                 Optimization); the script stops if a weight is not positive.
+    LPS, Q4:                     the dispersion-optimal weights: w_i >= 0.1, and the largest ratio
+                                 of the dispersion error to that of the standard scheme over
+                                 0 < k <= pi / delta is minimized (paper, eq. DispersionOptimal).
+All nodes of a symmetry class of the cube carry the same weight.
 
 Bases (paper, eq. ModifiedBasis), with r = |x| and k = a + b + c:
     BB-PD:  x^a y^b z^c / r^3,  1 <= k <= n
@@ -28,10 +33,11 @@ Influence functions:  const  omega = 1,   gauss  omega = exp(-r^2 / delta^2).
 
 Node sets:
     full     every grid node with 0 < r <= m
-    reduced  the classes listed in REDUCED_CLASSES below (chosen by the authors by trial and
-             error, see the paper), each expanded by the 48 symmetries of the cube
+    reduced  one subset of classes per model, influence function, degree and m, read from
+             reduced-sets.json (written by select_reduced.py); the files list the union of the
+             Q2 and Q4 subsets, and a node outside the subset of a rule has zero weight there
 
-Usage (needs numpy):  python derive_rules.py
+Usage (needs numpy and scipy):  python derive_rules.py
 Writes csv/, quadrature-rules.json, weights-tables.md and weights-tables.tex next to this script
 (build the PDF with: pdflatex weights-tables, twice for the references).
 """
@@ -49,15 +55,11 @@ INFLUENCE = ("const", "gauss")
 DEGREES = (2, 4)
 SETS = ("full", "reduced")
 
-# Representatives <a, b, c>, a >= b >= c >= 0, of the symmetry classes in each reduced node set.
-REDUCED_CLASSES = {
-    3: [(1, 0, 0), (1, 1, 1), (2, 1, 0), (3, 0, 0), (2, 2, 1)],
-    4: [(1, 0, 0), (1, 1, 1), (2, 1, 0), (3, 0, 0), (2, 2, 1), (3, 1, 1), (3, 2, 0)],
-    5: [(1, 1, 1), (2, 0, 0), (3, 1, 1), (3, 3, 1), (5, 0, 0), (4, 3, 0)],
-    6: [(1, 1, 0), (2, 0, 0), (2, 1, 1), (2, 2, 0), (3, 1, 0), (2, 2, 2), (3, 2, 1), (4, 0, 0),
-        (4, 1, 1), (3, 3, 0), (4, 2, 0), (3, 3, 2), (4, 2, 2), (5, 1, 0), (4, 3, 1), (5, 2, 1),
-        (4, 4, 0), (5, 3, 0), (4, 3, 3), (6, 0, 0), (4, 4, 2)],
-}
+def reduced_classes(model, omega, n, m):
+    """Representatives <a, b, c>, a >= b >= c >= 0, of the classes of a reduced rule."""
+    with open(os.path.join(HERE, "reduced-sets.json")) as f:
+        sets = json.load(f)["sets"]
+    return [tuple(c) for c in sets[f"{model}-{omega}-Q{n}-M{m}"]["classes"]]
 
 
 def basis(n, p):
@@ -84,9 +86,9 @@ def full_nodes(m):
                    if 0 < sum(c * c for c in p) <= m * m), key=node_key)
 
 
-def reduced_nodes(m):
-    """The nodes of the full set whose class is listed in REDUCED_CLASSES[m]."""
-    wanted = set(REDUCED_CLASSES[m])
+def reduced_nodes(model, omega, m):
+    """The nodes of the full set in the union of the reduced subsets of Q2 and Q4."""
+    wanted = {c for n in DEGREES for c in reduced_classes(model, omega, n, m)}
     nodes = [p for p in full_nodes(m) if class_of(p) in wanted]
     missing = wanted - {class_of(p) for p in nodes}
     if missing:
@@ -129,28 +131,31 @@ def influence(r, m, omega):
     return np.ones_like(r) if omega == "const" else np.exp(-(r / m) ** 2)
 
 
-def derive(nodes, n, p, m, omega):
-    """Positive minimum-norm weights for the given nodes, degree, power and influence function."""
+def derive(nodes, model, omega, n, m, active):
+    """Node weights of one rule on the given nodes: class weights from family.py on the classes in
+    active (all classes if None), zero on the other nodes. Returns weights and relative residual."""
+    from family import Family
+    F = Family(model, omega, n, m)
+    mask = np.array([active is None or c in active for c in F.classes])
+    wc = F.weights(mask)
+    if wc is None:
+        raise ValueError(f"{model} {omega} Q{n} m = {m}: no admissible positive weights")
+    index = {c: i for i, c in enumerate(F.classes)}
+    w = np.array([wc[index[class_of(q)]] for q in nodes])
+    if w[w != 0].min() <= 0.0:
+        raise ValueError("non-positive weight")
+    # residual of all exactness conditions, odd terms included, at the nodes
+    p = MODELS[model]
     X = np.array(nodes, dtype=float)
     r = np.sqrt(np.einsum("ij,ij->i", X, X))
     om = influence(r, m, omega)
     B = basis(n, p)
     A = np.array([om * X[:, 0] ** a * X[:, 1] ** b * X[:, 2] ** c / r ** p for a, b, c in B])
     g = np.array([exact_integral(a, b, c, p, float(m), omega) for a, b, c in B])
-    w, *_ = np.linalg.lstsq(A, g, rcond=None)   # minimum-norm solution of A w = g
-    # The problem is invariant under the cube group, so the exact solution is too: average over
-    # each class to remove the round-off differences between equivalent nodes.
-    classes = {}
-    for i, q in enumerate(nodes):
-        classes.setdefault(class_of(q), []).append(i)
-    spread = max(np.ptp(w[idx]) for idx in classes.values())
-    for idx in classes.values():
-        w[idx] = math.fsum(w[idx]) / len(idx)
-    if w.min() <= 0.0:
-        raise ValueError(f"m = {m}: minimum-norm weights are not all positive (min {w.min():.3e}); "
-                         "a positivity constraint is active and needs a constrained solver")
     residual = np.abs(A @ w - g).max() / np.abs(g).max()
-    return w, residual, spread
+    if residual > 1e-10:
+        raise ValueError(f"exactness residual {residual:.1e}")
+    return w, residual
 
 
 # ---------------------------------------------------------------- output
@@ -167,20 +172,30 @@ def write_csv(path, nodes, weights):
 
 
 def class_table(rules, model, kind, m):
-    """Rows (representative, number of nodes, [const Q2, const Q4, gauss Q2, gauss Q4])."""
-    cols = []
-    nodes = None
-    for omega in INFLUENCE:
+    """Rows (representative, number of nodes, [const Q2, const Q4, gauss Q2, gauss Q4]).
+
+    The reduced node sets differ between the influence functions; the rows cover the union of
+    their classes, and a class outside the node set of a rule gets weight 0 there.
+    """
+    count, weight = {}, {}
+    for j, omega in enumerate(INFLUENCE):
         R = rules[(model, omega, kind, m)]
-        nodes = R["nodes"]
-        cols += [R["weights"]["Q2"], R["weights"]["Q4"]]
-    classes = {}
-    for i, p in enumerate(nodes):
-        k = class_of(p)
-        if k not in classes:
-            classes[k] = [0, [c[i] for c in cols]]
-        classes[k][0] += 1
-    return [(k, *classes[k]) for k in sorted(classes, key=node_key)]
+        seen = {}
+        for i, p in enumerate(R["nodes"]):
+            k = class_of(p)
+            seen[k] = seen.get(k, 0) + 1
+            weight.setdefault(k, [0.0] * (2 * len(INFLUENCE)))
+            weight[k][2 * j] = R["weights"]["Q2"][i]
+            weight[k][2 * j + 1] = R["weights"]["Q4"][i]
+        for k, c in seen.items():
+            count[k] = c
+    return [(k, count[k], weight[k]) for k in sorted(count, key=node_key)]
+
+
+def fmt_w(w, latex=False):
+    if w == 0:
+        return "--" if latex else "–"
+    return f"${w:.8f}$" if latex else f"{w:.8f}"
 
 
 def r_text(r2):
@@ -205,7 +220,9 @@ def tables_markdown(rules):
         "(all grid nodes with 0 < r ≤ δ = mΔx) and the reduced node sets. Each row is one class of nodes: the",
         "representative ⟨a, b, c⟩ with a ≥ b ≥ c ≥ 0 and all nodes obtained from it by permuting the",
         "coordinates and changing their signs (\"nodes\" gives their number). Coordinates are in units of Δx.",
-        "All nodes of a class carry the same weight. Weights are rounded to 8 decimals here; the CSV and JSON",
+        "All nodes of a class carry the same weight; a dash marks a class outside the subset of a reduced rule",
+        "(zero weight). The weights of LPS Q4 are dispersion-optimal, all others have minimum norm (see the paper).",
+        "Weights are rounded to 8 decimals here; the CSV and JSON",
         "files hold them to full double precision. Generated by `derive_rules.py`.", ""]
     keys = [(model, kind, m) for model in MODELS for kind in SETS for m in M_VALUES]
     for key in keys:
@@ -220,7 +237,7 @@ def tables_markdown(rules):
                   "|---|---|---:|---:|---:|---:|---:|"]
         for k, cnt, ws in rows:
             lines.append(f"| ⟨{k[0]}, {k[1]}, {k[2]}⟩ | {r_text(sum(c * c for c in k))} | {cnt} | "
-                         + " | ".join(f"{w:.8f}" for w in ws) + " |")
+                         + " | ".join(fmt_w(w) for w in ws) + " |")
         lines.append("")
     return "\n".join(lines)
 
@@ -251,9 +268,9 @@ The source node is at the origin and its horizon is the ball of radius $\delta =
   \int_{\|\mathbf{x}\| \leq \delta} \omega(r) \, f(\mathbf{x}) \, \mathrm{d}V \approx \sum_{i} w_{i} \, \omega(r_{i}) \, f(\mathbf{x}_{i}), \qquad \mathbf{x}_{i} = \Delta x \langle a_{i}, b_{i}, c_{i} \rangle, \qquad w_{i} = \bar{w}_{i} \, \Delta x^{3},
 \end{equation*}
 %
-where $r = \|\mathbf{x}\|$ and the source node is not a quadrature point. The weights are positive and are the solution of smallest norm of the exactness conditions for the functions $\omega(r) \, x^{\alpha} y^{\beta} z^{\gamma} / r^{p}$, with $p = 3$ and $1 \leq \alpha + \beta + \gamma \leq n$ for bond-based peridynamics (BB-PD), and $p = 2$ and $\alpha + \beta + \gamma \leq n$ for the linear peridynamic solid (LPS). The rules Q2 and Q4 have $n = 2$ and $n = 4$. There is one set of weights for each model and each influence function, $\omega = 1$ or $\omega = \exp(-r^{2}/\delta^{2})$. In a code that uses the standard meshfree scheme, the factor $\beta_{ij} V_{j}$ of a node in a complete horizon is replaced by $w_{j}$.
+where $r = \|\mathbf{x}\|$ and the source node is not a quadrature point. The weights are positive and satisfy the exactness conditions for the functions $\omega(r) \, x^{\alpha} y^{\beta} z^{\gamma} / r^{p}$, with $p = 3$ and $1 \leq \alpha + \beta + \gamma \leq n$ for bond-based peridynamics (BB-PD), and $p = 2$ and $\alpha + \beta + \gamma \leq n$ for the linear peridynamic solid (LPS). The rules Q2 and Q4 have $n = 2$ and $n = 4$. The weights that these conditions leave free are fixed by the smallest norm, except for the LPS rule Q4, whose weights are at least $0.1 \Delta x^{3}$ and minimize the largest ratio of its dispersion error to that of the standard scheme (see the paper). There is one set of weights for each model and each influence function, $\omega = 1$ or $\omega = \exp(-r^{2}/\delta^{2})$. In a code that uses the standard meshfree scheme, the factor $\beta_{ij} V_{j}$ of a node in a complete horizon is replaced by $w_{j}$.
 
-The full node sets contain every grid node with $0 < r \leq \delta$. The reduced node sets contain only the classes listed in the tables of reduced rules; the other family nodes get zero weight. All rules of a given $m$ and type share the node set. Each row of a table is one class of nodes: the representative $\langle a, b, c \rangle$ with $a \geq b \geq c \geq 0$ and all nodes obtained from it by permuting the coordinates and changing their signs. All nodes of a class carry the same weight. Coordinates are in units of $\Delta x$, and the weights $\bar{w}$ are rounded to eight decimals.
+The full node sets contain every grid node with $0 < r \leq \delta$. Each reduced rule has its own subset of classes, one for each model, influence function, degree and $m$. The tables of reduced rules list the union of the Q2 and Q4 subsets; a dash marks a class outside the subset of a rule, whose nodes have zero weight in that rule, and the other family nodes get zero weight in both. Each row of a table is one class of nodes: the representative $\langle a, b, c \rangle$ with $a \geq b \geq c \geq 0$ and all nodes obtained from it by permuting the coordinates and changing their signs. All nodes of a class carry the same weight. Coordinates are in units of $\Delta x$, and the weights $\bar{w}$ are rounded to eight decimals.
 """
 
 
@@ -278,7 +295,7 @@ def tables_latex(rules):
                 ]
                 for k, cnt, ws in rows:
                     lines.append(rf"  $\langle {k[0]}, {k[1]}, {k[2]} \rangle$ & {r_latex(sum(c * c for c in k))} & ${cnt}$ & "
-                                 + " & ".join(f"${w:.8f}$" for w in ws) + r" \\")
+                                 + " & ".join(fmt_w(w, True) for w in ws) + r" \\")
                 lines.append(r"\end{longtable}")
     lines += ["", r"\end{document}", ""]
     return "\n".join(lines)
@@ -286,21 +303,27 @@ def tables_latex(rules):
 
 def main():
     rules = {}
-    print("rule                   basis  nodes  min weight   max weight   rel. residual  class spread")
+    print("rule                   basis  nodes  active  min weight   max weight   rel. residual", flush=True)
     for model, p in MODELS.items():
         for omega in INFLUENCE:
             for kind in SETS:
                 for m in M_VALUES:
-                    nodes = full_nodes(m) if kind == "full" else reduced_nodes(m)
+                    nodes = full_nodes(m) if kind == "full" else reduced_nodes(model, omega, m)
                     name = rule_name(model, omega, kind, m)
-                    weights = {}
+                    weights, active, method = {}, {}, {}
                     for n in DEGREES:
-                        w, res, spread = derive(nodes, n, p, m, omega)
+                        classes = None if kind == "full" else set(reduced_classes(model, omega, n, m))
+                        w, res = derive(nodes, model, omega, n, m, classes)
                         weights[f"Q{n}"] = w.tolist()
-                        print(f"{name:22s} Q{n}  {len(nodes):6d}  {w.min():10.6f}  {w.max():11.6f}"
-                              f"  {res:13.1e}  {spread:12.1e}")
+                        active[f"Q{n}"] = int(np.count_nonzero(w))
+                        method[f"Q{n}"] = ("dispersion-optimal" if model == "LPS" and n == 4
+                                           else "minimum norm")
+                        wa = w[w != 0]
+                        print(f"{name:22s} Q{n}  {len(nodes):6d}  {active[f'Q{n}']:6d}  {wa.min():10.6f}"
+                              f"  {wa.max():11.6f}  {res:13.1e}", flush=True)
                     rules[(model, omega, kind, m)] = dict(name=name, model=model, omega=omega, set=kind, m=m,
-                                                          power=p, nodes=nodes, weights=weights)
+                                                          power=p, nodes=nodes, active=active, method=method,
+                                                          weights=weights)
 
     csv_dir = os.path.join(HERE, "csv")
     os.makedirs(csv_dir, exist_ok=True)
@@ -316,6 +339,7 @@ def main():
                        "spacing dx; weights are normalized by the cell volume, w_i = w_bar_i * dx^3. "
                        "The horizon is delta = m * dx, and the source node (0,0,0) is not a quadrature "
                        "point. A rule approximates int omega(r) f dV by sum_i w_i omega(r_i) f(x_i). "
+                       "In a reduced rule, a node with zero weight is not used by that rule. "
                        "Generated by derive_rules.py.",
         "basis": {"BB": "omega(r) x^a y^b z^c / r^3, 1 <= a+b+c <= n",
                   "LPS": "omega(r) x^a y^b z^c / r^2, a+b+c <= n",

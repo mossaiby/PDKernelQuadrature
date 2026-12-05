@@ -23,9 +23,10 @@ Use one term per concept throughout the paper.
 | name | basis | degree | nodes |
 |---|---|---|---|
 | Q2 | kernel-adapted (monomial / r^p), one set per model and omega | 2 | whole family |
-| Q4 | kernel-adapted, one set per model and omega | 4 | whole family |
+| Q4 | kernel-adapted, one set per model and omega; LPS weights dispersion-optimal | 4 | whole family |
 | C2 | Cartesian, omega = 1 | 2 | whole family |
-| Q2-R, Q4-R | as Q2, Q4 | 2, 4 | reduced set (68, 116, 92, 458 for m = 3..6) |
+| Q2-R, Q4-R | as Q2, Q4 | 2, 4 | reduced set, one per model, omega, degree and m (quadrature/reduced-sets.json) |
+| dispersion-optimal weights | LPS Q4: exact to degree 4, w >= 0.1 dx^3, minimize max_k of error ratio to the standard scheme | | |
 
 ## Symbols
 

@@ -1,0 +1,123 @@
+"""Select the node subsets of the reduced rules Q2-R and Q4-R.
+
+M. Sotudeh, F. Mossaiby, Kernel-adapted quadratures with reduced integration for
+three-dimensional peridynamics (supplementary code).
+
+A reduced rule keeps the exactness conditions of derive_rules.py but puts nonzero weights on a
+subset of the family only. The subset is a union of symmetry classes of the cube group, so the
+rule keeps the symmetry of the grid, and its weights are the positive minimum-norm solution of
+the exactness conditions on that subset, computed as for the full rule (family.py: minimum norm,
+or for the LPS rule Q4 the dispersion-optimal weights). There is one subset for each model,
+influence function, degree and horizon ratio m.
+
+Search (backward elimination with a beam): start from the full family; at each step remove one
+class from each of the BEAM best subsets of the previous step, in every possible way, keep the
+subsets that keep nodes in the outermost shell m - 1 < r <= m (so that the rule still spans the
+horizon), whose nodes generate the whole grid (otherwise the rule has zero-energy modes, see
+family.lattice_index), and whose minimum-norm weights are positive, and rank them by the score s below of those
+weights. For every number of active nodes, the KEEP best subsets found are recorded as candidates.
+
+Score: for both waves J = L, T of the model's dispersion relations (paper, Section 4; the same
+formulas as ../dispersion/dispersion.py; the search samples family.NK_FIT wavenumbers in
+0 < k <= pi / delta, the final check those of dispersion.py),
+
+    s = max over J of  max( mean_k |e_R| / mean_k |e_std| ,  max_k |e_R| / max_k |e_std| ),
+
+where e_R and e_std are the dispersion errors of the reduced rule and of the standard scheme.
+The candidates are then tried in order of increasing number of nodes, with the weights the rule
+actually uses, and the first one that passes is selected. A subset passes if s <= TAU and, for Q4,
+if its dispersion errors are below those of the standard scheme at every wavenumber of
+../dispersion/dispersion.py, for both waves. If no candidate passes, the full family is kept.
+
+Usage (needs numpy and scipy):  python select_reduced.py      writes reduced-sets.json next to this script.
+Then run derive_rules.py, which reads that file.
+"""
+import json
+import os
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")    # one thread per worker process
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+import numpy as np                                     # noqa: E402
+
+import derive_rules as dr          # noqa: E402
+from family import Family          # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TAU = 0.5
+BEAM = 30
+KEEP = 3
+
+
+def search(F):
+    """Candidate subsets (masks) per number of active nodes, best first, from the beam search."""
+    full = np.ones(len(F.classes), bool)
+    cand = {int(F.count.sum()): [(F.score(F.minimum_norm(full)) if F.minimum_norm(full) is not None
+                                  else np.inf, full)]}
+    level = [cand[int(F.count.sum())][0]]
+    seen = set()
+    while level:
+        found = {}
+        for _, mask in level:
+            for j in np.flatnonzero(mask):
+                sub = mask.copy()
+                sub[j] = False
+                key = sub.tobytes()
+                if key in seen or not sub.any():
+                    continue
+                seen.add(key)
+                # removing more classes cannot restore either property
+                if not F.reaches_boundary(sub) or not F.connected(sub):
+                    continue
+                w = F.minimum_norm(sub)
+                if w is not None:
+                    found[key] = (F.score(w), sub)
+        level = sorted(found.values(), key=lambda t: t[0])[:BEAM]
+        for s, sub in found.values():
+            nn = int(F.count[sub].sum())
+            cand.setdefault(nn, []).append((s, sub))
+    return {nn: [mk for _, mk in sorted(c, key=lambda t: t[0])[:KEEP]] for nn, c in cand.items()}
+
+
+def passes(F, w):
+    if w is None:
+        return False, np.inf
+    s = F.score(w, F.check)
+    return s <= TAU and (F.n != 4 or F.below_standard(w)), s
+
+
+def select(job):
+    model, omega, n, m = job
+    F = Family(model, omega, n, m)
+    cands = search(F)
+    N = int(F.count.sum())
+    for nn in sorted(cands):
+        for mask in cands[nn]:
+            ok, s = passes(F, F.weights(mask))
+            if ok:
+                return job, N, nn, mask, F.classes, s, ""
+    full = np.ones(len(F.classes), bool)
+    return job, N, N, full, F.classes, F.score(F.weights(full), F.check), "  no subset passes; full family kept"
+
+
+def main():
+    from concurrent.futures import ProcessPoolExecutor
+    jobs = [(model, omega, n, m) for model in dr.MODELS for omega in dr.INFLUENCE
+            for n in dr.DEGREES for m in dr.M_VALUES]
+    sets = {}
+    print("weight set         family  active  classes  score", flush=True)
+    with ProcessPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+        for (model, omega, n, m), N, nn, mask, classes, s, note in pool.map(select, jobs):
+            name = f"{model}-{omega}-Q{n}-M{m}"
+            sets[name] = dict(model=model, omega=omega, degree=n, m=m, nodes=nn, score=round(float(s), 4),
+                              classes=[list(c) for c, b in zip(classes, mask) if b])
+            print(f"{name:18s} {N:6d}  {nn:6d}  {int(mask.sum()):7d}  {s:6.3f}{note}", flush=True)
+    out = {"description": "Symmetry classes <a, b, c> (a >= b >= c >= 0) of the reduced node sets, one set per "
+                          "model, influence function, degree and m. Generated by select_reduced.py.",
+           "tau": TAU, "beam": BEAM, "keep": KEEP, "sets": sets}
+    with open(os.path.join(HERE, "reduced-sets.json"), "w", newline="\n") as f:
+        json.dump(out, f, indent=1)
+    print("\nWrote reduced-sets.json.")
+
+
+if __name__ == "__main__":
+    main()

@@ -28,20 +28,29 @@ Contribution.
    rules exact for the linearized force of every quadratic displacement field, hence exact wave
    speeds. (Decided 2026-12-05, replacing the shared 1/r^2 basis of degree 0 and 2; a 1/r basis
    for LPS was tested and did not help.)
-3. Reduced rules in 3D (fewer active nodes, same horizon), selected by dispersion error.
+3. Reduced rules in 3D (fewer active nodes, same horizon), one subset per model, omega, degree
+   and m, selected by a beam search over symmetry classes (select_reduced.py): outer shell kept,
+   active nodes generate Z^3 (no zero-energy modes), score s <= 0.5, Q4-R below standard at every k.
+   (Decided 2026-12-05, replacing the trial-and-error subsets of A4.)
+3b. LPS Q4 weights are dispersion-optimal (min max_k |e|/|e_std|, w >= 0.1, e = 0 at roots of
+   e_std, nu = 1/3), at the user's request that LPS Q4 be below standard for ALL k (2026-12-05).
+   BB and Q2 keep minimum norm.
 4. Rules for both BB-PD (PMB) and OSB-PD (LPS, Silling et al. 2007), one set per model and omega.
 5. Weights published as ready-to-use tables (supplementary data). [Q7: where]
 
 Main claim and evidence.
 - C1: Q4 integrates p1/r^p and p2/r^p exactly (by construction) and has the smallest error for
-  the degree-6 numerator p3 in both models and for the non-polynomial p4 in BB-PD; for p4/r^2
-  (LPS) Q2 is better than Q4. C2 (Cartesian) is not uniformly better than the standard scheme.
+  the degree-6 numerator p3 and for the non-polynomial p4 in both models. C2 (Cartesian) is not uniformly better than the standard scheme.
   Evidence: Tables 1-2, m = 3.
-- C2: Full Q4 gives smaller dispersion errors than the standard scheme in all 16 BB-PD cases
-  (factor 5-460) and 15 of 16 LPS cases (exception: m = 3 L, Gaussian, 5% worse); long-wave
-  relative error <= 3e-7 at k = 10/m. Q2 (degree 2) is mostly worse than the standard scheme.
-  Reduced Q4-R: below standard in all 16 BB cases, 6/8 LPS constant, 4/8 LPS Gaussian (fails
-  at m = 5). Evidence: dispersion/dispersion.py, summary.csv (2026-12-05).
+- C2: Q4 and Q4-R are below the standard scheme at EVERY k in all 32 cases (both models, both
+  omega, m = 3-6), checked pointwise on the 3141 k of dispersion.py. BB full: mean factor 5-460.
+  LPS full: m = 3 factor 3-28; m >= 4 mean error 1e-2 to 1e-6 1/m (fit, not independent).
+  Long-wave relative error <= 2e-7 at k = 10/m. Full Q2 mostly worse than standard; Q2-R better
+  on average (selection). Two reduced sets = full family (BB gauss Q2 m3, LPS gauss Q4 m3).
+  nu = 1/4: full LPS Q4 still below except gauss m = 3 (16% of k, L); reduced up to 10% of k.
+  The old "15 of 16" claim used means only; pointwise the old min-norm LPS Q4 was worse at m = 3
+  for k*delta > ~2 and for m >= 4 near the roots of e_std.
+  Evidence: dispersion/dispersion.py, summary.csv (2026-12-05).
 - C3: Reduced rules keep the crack paths of the standard scheme in 3D fracture with
   about 21-26% less run time. Evidence: three fracture examples, BB and OSB, visual comparison
   of damage and wall-clock times. [No quantitative crack-path measure; Q5, Q6]

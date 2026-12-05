@@ -12,8 +12,10 @@ positive and follow from exactness conditions on a basis adapted to the kernel o
 Cartesian monomials divided by r³ for the bond-based (BB) model and by r² for the ordinary
 state-based linear peridynamic solid (LPS; OSB in some file names), of degree 2 (Q2) or 4 (Q4).
 The influence function (constant or Gaussian) is built into the exactness conditions, so each
-model and influence function has its own weights. Reduced rules (Q2-R, Q4-R) put nonzero
-weights on a symmetric subset of the family only. The rules are tested on the dispersion of
+model and influence function has its own weights. For LPS of degree 4, the weights left free by
+the exactness conditions are chosen so that the dispersion error stays below that of the standard
+scheme at every wavenumber. Reduced rules (Q2-R, Q4-R) put nonzero weights on a symmetric subset of
+the family only, selected by a systematic search. The rules are tested on the dispersion of
 plane waves and on three dynamic fracture problems in 3D.
 
 ## Quadrature weights
@@ -26,7 +28,7 @@ horizon-to-spacing ratios m = δ/Δx = 3, 4, 5 and 6.
 |---|---|
 | read the weights | [`weights-tables.pdf`](quadrature/weights-tables.pdf) (LaTeX source [`weights-tables.tex`](quadrature/weights-tables.tex)) or [`weights-tables.md`](quadrature/weights-tables.md): one table per model and node set, one row per symmetry class |
 | load them in a code | [`csv/<BB|LPS>-<const|gauss>-<Full|Reduced>-M<m>.csv`](quadrature/csv/): one row per node, columns `a,b,c,w_Q2,w_Q4`; or [`quadrature-rules.json`](quadrature/quadrature-rules.json): all rules in one file |
-| derive them | [`derive_rules.py`](quadrature/derive_rules.py) (Python 3 with numpy) |
+| derive them | [`select_reduced.py`](quadrature/select_reduced.py) (reduced subsets), then [`derive_rules.py`](quadrature/derive_rules.py) (Python 3 with numpy and scipy) |
 | check them | [`check_rules.py`](quadrature/check_rules.py) (Python 3, standard library only) |
 
 Conventions: the node offsets ⟨a, b, c⟩ are integers in units of the grid spacing Δx, relative to the
@@ -35,7 +37,7 @@ multiply them by Δx³. A rule approximates the integral of ω(r) f by the sum o
 so the influence function is still evaluated at the nodes. In a code that uses the standard
 meshfree scheme, replace the factor β_ij V_j of each node j in a complete horizon by its weight
 w_j, taken from the rule of the model and influence function in use. Nodes of a family that are missing
-from a reduced set have zero weight. For example, in Python:
+from the subset of a reduced rule have zero weight (in the reduced files, a weight of 0). For example, in Python:
 
 ```python
 import json
