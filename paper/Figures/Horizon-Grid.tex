@@ -22,8 +22,8 @@
       \pgfmathsetmacro{\r}{sqrt(\i*\i+\j*\j)}
       \pgfmathparse{(\r>0 && \r<=\m-0.5) ? 1 : ((\r>\m-0.5 && \r<=\m+0.001) ? 2 : (\r==0 ? 1 : 0))}
       \ifcase\pgfmathresult\relax
-      \or \fill[gray!42] (\i-0.5,\j-0.5) rectangle (\i+0.5,\j+0.5);
-      \or \fill[gray!18] (\i-0.5,\j-0.5) rectangle (\i+0.5,\j+0.5);
+      \or \fill[gray!55] (\i-0.5,\j-0.5) rectangle (\i+0.5,\j+0.5);
+      \or \fill[gray!30] (\i-0.5,\j-0.5) rectangle (\i+0.5,\j+0.5);
       \fi
     }
   }
@@ -55,8 +55,8 @@
   \draw[dim] (-4.5,-5.1) -- node[below, inner sep=2pt] {$\Delta x$} (-3.5,-5.1);
   % legend
   \node[right, font=\small, align=left] at (4.9,0.6) {%
-    \tikz\filldraw[fill=gray!42, draw=gray!70, line width=0.3pt] (0,0) rectangle (0.3,0.3); \ $\beta_{ij} = 1$\\[3pt]
-    \tikz\filldraw[fill=gray!18, draw=gray!70, line width=0.3pt] (0,0) rectangle (0.3,0.3); \ $0 < \beta_{ij} < 1$\\[3pt]
+    \tikz\filldraw[fill=gray!55, draw=gray!70, line width=0.3pt] (0,0) rectangle (0.3,0.3); \ $\beta_{ij} = 1$\\[3pt]
+    \tikz\filldraw[fill=gray!30, draw=gray!70, line width=0.3pt] (0,0) rectangle (0.3,0.3); \ $0 < \beta_{ij} < 1$\\[3pt]
     \tikz\filldraw[fill=white, draw=gray!70, line width=0.3pt] (0,0) rectangle (0.3,0.3); \ $\beta_{ij} = 0$};
 \end{tikzpicture}
 \end{document}

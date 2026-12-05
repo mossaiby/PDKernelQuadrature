@@ -408,36 +408,64 @@ All examples use the material of Ha and Bobaru \cite{ha2010studies}: $E = 65 \un
 
 \subsection{Example~1: Dispersion analysis}\label{subsec:Example1}
 
-This example asks which rules keep the discrete dispersion relations close to the exact ones. We fix the horizon at $\delta = 1 \unit{mm}$, take $m = 3$ to $6$, so that $\Delta x = \delta / m$, and evaluate wavenumbers up to $k = \pi / \delta$. The exact relations are then the same for all $m$, and only the discretization changes. Both influence functions of Section~\ref{subsec:BBPD} are considered: the Gaussian \eqref{eq:Influence}, used in the fracture examples, and $\underline{\omega} = 1$. The LPS relations use $\nu = 1/3$. BB-PD cannot represent this value in 3D, so its micromodulus follows from $E$ through \eqref{eq:Micromodulus}, evaluated exactly. We compare the standard scheme with Q0 and Q2, each in full and reduced form. The script that computes the errors and the resulting data are available with the quadrature rules (Remark~\ref{remark:WeightsData}).
+This example asks which rules keep the discrete dispersion relations close to the exact ones. We fix the horizon at $\delta = 1 \unit{mm}$, take $m = 3$ to $6$, so that $\Delta x = \delta / m$, and evaluate wavenumbers up to $k = \pi / \delta$. The exact relations are then the same for all $m$, and only the discretization changes. Both influence functions of Section~\ref{subsec:BBPD} are considered: $\underline{\omega} = 1$ and the Gaussian \eqref{eq:Influence}, which the fracture examples use. The LPS relations use $\nu = 1/3$. BB-PD cannot represent this value in 3D, so its micromodulus follows from $E$ through \eqref{eq:Micromodulus}, evaluated exactly. We compare the standard scheme with Q0 and Q2, each in full and reduced form. The script that computes the errors and the resulting data are available with the quadrature rules (Remark~\ref{remark:WeightsData}).
 
-Figures~\ref{fig:DispersionM3}--\ref{fig:DispersionM6} show the dispersion errors of both models with the Gaussian influence function for $m = 3$ to $6$. Table~\ref{table:DispersionSummary} summarizes both influence functions by the mean of $|e_{\omega}|/c_{0}$ over the wavenumbers evaluated. For BB-PD, Q2 has a smaller error than the standard scheme in every case. The factor lies between two and thirty with the Gaussian influence function and between two and fourteen with $\underline{\omega} = 1$. Q0 behaves the opposite way: its error exceeds that of the standard scheme by a factor between two and twenty-four. With the single condition on $1/r^{2}$, the row-space property of Section~\ref{subsec:Sphere} makes the weights proportional to $1/r^{2}$ wherever the constraints are inactive. Most of the weight then sits near the source node, where the integrands of \eqref{eq:DispersionBB} and \eqref{eq:DispersionLPS} are small.
+Figures~\ref{fig:DispersionConstM3}--\ref{fig:DispersionConstM6} show the dispersion errors of both models with $\underline{\omega} = 1$ for $m = 3$ to $6$, and Figs.~\ref{fig:DispersionGaussM3}--\ref{fig:DispersionGaussM6} show them with the Gaussian influence function. Table~\ref{table:DispersionSummary} summarizes both influence functions by the mean of $|e_{\omega}|/c_{0}$ over the wavenumbers evaluated. For BB-PD, Q2 has a smaller error than the standard scheme in every case. The factor lies between two and fourteen with $\underline{\omega} = 1$ and between two and thirty with the Gaussian influence function. Q0 behaves the opposite way: its error exceeds that of the standard scheme by a factor between two and twenty-four. With the single condition on $1/r^{2}$, the row-space property of Section~\ref{subsec:Sphere} makes the weights proportional to $1/r^{2}$ wherever the constraints are inactive. Most of the weight then sits near the source node, where the integrands of \eqref{eq:DispersionBB} and \eqref{eq:DispersionLPS} are small.
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{Figures/Dispersion-const-M3}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 3$ with the constant influence function $\underline{\omega} = 1$: BB-PD (top two rows) and LPS (bottom two rows), longitudinal and transverse waves, full (left) and reduced (right) rules.}
+  \label{fig:DispersionConstM3}
+\end{figure}
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{Figures/Dispersion-const-M4}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 4$ with $\underline{\omega} = 1$, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
+  \label{fig:DispersionConstM4}
+\end{figure}
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{Figures/Dispersion-const-M5}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 5$ with $\underline{\omega} = 1$, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
+  \label{fig:DispersionConstM5}
+\end{figure}
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{Figures/Dispersion-const-M6}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 6$ with $\underline{\omega} = 1$, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
+  \label{fig:DispersionConstM6}
+\end{figure}
 %
 \begin{figure}
   \centering
   \includegraphics[width=\textwidth]{Figures/Dispersion-gauss-M3}
-  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 3$ with the Gaussian influence function: BB-PD (top two rows) and LPS (bottom two rows), longitudinal and transverse waves, full (left) and reduced (right) rules.}
-  \label{fig:DispersionM3}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 3$ with the Gaussian influence function, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
+  \label{fig:DispersionGaussM3}
 \end{figure}
 %
 \begin{figure}
   \centering
   \includegraphics[width=\textwidth]{Figures/Dispersion-gauss-M4}
-  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 4$ with the Gaussian influence function, arranged as in Fig.~\ref{fig:DispersionM3}.}
-  \label{fig:DispersionM4}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 4$ with the Gaussian influence function, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
+  \label{fig:DispersionGaussM4}
 \end{figure}
 %
 \begin{figure}
   \centering
   \includegraphics[width=\textwidth]{Figures/Dispersion-gauss-M5}
-  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 5$ with the Gaussian influence function, arranged as in Fig.~\ref{fig:DispersionM3}.}
-  \label{fig:DispersionM5}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 5$ with the Gaussian influence function, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
+  \label{fig:DispersionGaussM5}
 \end{figure}
 %
 \begin{figure}
   \centering
   \includegraphics[width=\textwidth]{Figures/Dispersion-gauss-M6}
-  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 6$ with the Gaussian influence function, arranged as in Fig.~\ref{fig:DispersionM3}.}
-  \label{fig:DispersionM6}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 6$ with the Gaussian influence function, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
+  \label{fig:DispersionGaussM6}
 \end{figure}
 %
 
@@ -454,17 +482,6 @@ The LPS model behaves differently. For longitudinal waves, its standard scheme i
     \cmidrule(lr){3-7} \cmidrule(lr){8-12}
     $m$ & wave & standard & Q0 & Q2 & Q0-R & Q2-R & standard & Q0 & Q2 & Q0-R & Q2-R \\
     \midrule
-    \multicolumn{12}{c}{Gaussian influence function \eqref{eq:Influence}} \\
-    \midrule
-    \multirow{2}{*}{$3$} & L & $66.6$ & $127.5$ & $15.9$ & $204.0$ & $13.5$ & $10.6$ & $47.8$ & $14.1$ & $72.0$ & $4.7$ \\
-                         & T & $26.1$ & $140.3$ & $13.0$ & $271.6$ & $50.8$ & $26.1$ & $9.2$  & $22.0$ & $27.2$ & $5.0$ \\
-    \multirow{2}{*}{$4$} & L & $74.5$ & $375.1$ & $9.6$  & $483.3$ & $32.3$ & $12.2$ & $60.0$ & $11.7$ & $91.1$ & $26.6$ \\
-                         & T & $43.1$ & $265.7$ & $1.4$  & $377.0$ & $1.9$  & $10.1$ & $7.2$  & $7.8$  & $11.7$ & $2.2$ \\
-    \multirow{2}{*}{$5$} & L & $57.1$ & $521.9$ & $5.1$  & $303.5$ & $22.6$ & $8.7$  & $52.6$ & $5.1$  & $49.0$ & $4.1$ \\
-                         & T & $31.0$ & $336.5$ & $2.6$  & $192.8$ & $21.8$ & $8.4$  & $11.5$ & $9.8$  & $2.4$  & $4.6$ \\
-    \multirow{2}{*}{$6$} & L & $37.1$ & $622.1$ & $11.6$ & $485.5$ & $13.5$ & $4.9$  & $46.2$ & $6.2$  & $42.6$ & $4.8$ \\
-                         & T & $16.5$ & $387.4$ & $4.2$  & $286.6$ & $5.4$  & $8.2$  & $14.3$ & $11.8$ & $18.3$ & $12.5$ \\
-    \midrule
     \multicolumn{12}{c}{Constant influence function, $\underline{\omega} = 1$} \\
     \midrule
     \multirow{2}{*}{$3$} & L & $92.7$  & $238.8$ & $45.4$ & $319.3$ & $9.9$  & $14.9$ & $27.4$ & $15.8$ & $29.6$ & $30.2$ \\
@@ -475,12 +492,23 @@ The LPS model behaves differently. For longitudinal waves, its standard scheme i
                          & T & $41.5$  & $380.5$ & $2.9$  & $245.7$ & $14.1$ & $11.4$ & $14.4$ & $12.9$ & $2.7$  & $6.0$ \\
     \multirow{2}{*}{$6$} & L & $51.7$  & $698.6$ & $18.0$ & $568.6$ & $27.9$ & $5.4$  & $34.9$ & $9.8$  & $33.2$ & $7.8$ \\
                          & T & $21.3$  & $426.3$ & $7.6$  & $336.7$ & $2.8$  & $11.3$ & $17.1$ & $15.9$ & $19.5$ & $16.9$ \\
+    \midrule
+    \multicolumn{12}{c}{Gaussian influence function \eqref{eq:Influence}} \\
+    \midrule
+    \multirow{2}{*}{$3$} & L & $66.6$ & $127.5$ & $15.9$ & $204.0$ & $13.5$ & $10.6$ & $47.8$ & $14.1$ & $72.0$ & $4.7$ \\
+                         & T & $26.1$ & $140.3$ & $13.0$ & $271.6$ & $50.8$ & $26.1$ & $9.2$  & $22.0$ & $27.2$ & $5.0$ \\
+    \multirow{2}{*}{$4$} & L & $74.5$ & $375.1$ & $9.6$  & $483.3$ & $32.3$ & $12.2$ & $60.0$ & $11.7$ & $91.1$ & $26.6$ \\
+                         & T & $43.1$ & $265.7$ & $1.4$  & $377.0$ & $1.9$  & $10.1$ & $7.2$  & $7.8$  & $11.7$ & $2.2$ \\
+    \multirow{2}{*}{$5$} & L & $57.1$ & $521.9$ & $5.1$  & $303.5$ & $22.6$ & $8.7$  & $52.6$ & $5.1$  & $49.0$ & $4.1$ \\
+                         & T & $31.0$ & $336.5$ & $2.6$  & $192.8$ & $21.8$ & $8.4$  & $11.5$ & $9.8$  & $2.4$  & $4.6$ \\
+    \multirow{2}{*}{$6$} & L & $37.1$ & $622.1$ & $11.6$ & $485.5$ & $13.5$ & $4.9$  & $46.2$ & $6.2$  & $42.6$ & $4.8$ \\
+                         & T & $16.5$ & $387.4$ & $4.2$  & $286.6$ & $5.4$  & $8.2$  & $14.3$ & $11.8$ & $18.3$ & $12.5$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 %
 
-The reduced rules use between $18\%$ and $56\%$ of the family nodes. With $\underline{\omega} = 1$, Q2-R stays below the standard scheme in all BB-PD cases. This is how the subsets were selected (Section~\ref{subsec:ReducedRules}), so this part of the test is not independent. With the Gaussian influence function, Q2-R is below the standard scheme in seven of the eight BB-PD cases, the exception being transverse waves with $m = 3$. For LPS, Q2-R is below the standard scheme in six of the eight cases with the Gaussian influence function, but only in three with $\underline{\omega} = 1$. In some cases Q2-R is more accurate than the full Q2, for example for longitudinal waves with $m = 3$. The subsets were tuned to one model and one influence function, and their accuracy does not carry over reliably to the others.\todo{Revisit the reduced subsets, in particular for $m = 3$ (BB-PD, T, Gaussian) and for LPS.}
+The reduced rules use between $18\%$ and $56\%$ of the family nodes. With $\underline{\omega} = 1$, Q2-R stays below the standard scheme in all BB-PD cases. This is how the subsets were selected (Section~\ref{subsec:ReducedRules}), so this part of the test is not independent. With the Gaussian influence function, Q2-R is below the standard scheme in seven of the eight BB-PD cases, the exception being transverse waves with $m = 3$. For LPS, Q2-R is below the standard scheme in only three of the eight cases with $\underline{\omega} = 1$, and in six with the Gaussian influence function. In some cases Q2-R is more accurate than the full Q2, for example for longitudinal waves with $m = 3$. The subsets were tuned to one model and one influence function, and their accuracy does not carry over reliably to the others.\todo{Revisit the reduced subsets, in particular for $m = 3$ (BB-PD, T, Gaussian) and for LPS.}
 
 \subsection{Example~2: Crack branching in a pre-cracked plate}\label{subsec:Example2}
 

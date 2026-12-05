@@ -103,7 +103,7 @@ dispersion and three fracture tests; finding in words.
    4.4 Discrete dispersion relations with a general quadrature.
 5. Numerical examples
    Opening paragraph: shared settings (material, time integration, damage, hardware).
-   5.1 Example 1: dispersion analysis (figures for BB and LPS, Gaussian; table for both influence functions).
+   5.1 Example 1: dispersion analysis (figures and table for BB and LPS, constant then Gaussian influence function).
    5.2 Example 2: crack branching (schematic, damage maps, timing table).
    5.3 Example 3: three pre-cracks.
    5.4 Example 4: two parallel pre-cracks.
