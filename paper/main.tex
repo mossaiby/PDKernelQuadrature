@@ -366,7 +366,7 @@ The C2 rule is not uniformly better than the standard scheme. It reduces the err
 
 Each model uses the rules derived with its own power $p$ and its own influence function. In BB-PD, the rule integrates the force in \eqref{eq:EquationOfMotion}. In LPS, the same rule integrates the force, the weighted volume and the dilatation in \eqref{eq:WeightedVolumeDilatation}. In \eqref{eq:DiscreteEOM}, the factor $\beta_{ij} V_{j}$ is replaced by the weight $w_{j}$ of the node, and the influence function is evaluated at the node as before. The weights are computed once, before the simulation, so the cost of a step does not depend on the basis.
 
-The rules hold only for complete horizons. Near free surfaces and pre-cracks, we use the standard scheme \eqref{eq:Beta}. Before time stepping begins, each node is assigned to one of the two schemes: nodes with a complete horizon use the proposed rule, and the others use the standard scheme. A horizon stops being complete when one of its bonds breaks. The node then switches to the standard scheme for the rest of the simulation. A node that uses the rule still tests every bond of its family for breaking, including the bonds to nodes with zero weight. For LPS, the weighted volume of a node is the sum of the scheme it uses. A node that switches takes the standard sum of its family, computed at the start like the rule sum.
+The rules hold only for complete horizons. Near free surfaces and pre-cracks, we use the standard scheme \eqref{eq:Beta}. Before time stepping begins, each node is assigned to one of the two schemes: nodes with a complete horizon use the proposed rule, and the others use the standard scheme. A horizon stops being complete when one of its bonds breaks. The node then switches to the standard scheme for the rest of the simulation. A node that uses the rule still tests every bond of its family for breaking, including the bonds to nodes with zero weight. We also test a cheaper variant, which we call \emph{active-only}: a node in the rule tests only its bonds of nonzero weight. A bond of zero weight to a node in the standard scheme is still tested by that node. A bond of zero weight between two nodes in the rule carries no force. It is not tested until one of its nodes leaves the rule, so it may break later than it should. For LPS, the weighted volume of a node is the sum of the scheme it uses. A node that switches takes the standard sum of its family, computed at the start like the rule sum.
 
 A node in the rule and a neighbor in the standard scheme weight their common bond differently. If both terms of \eqref{eq:DiscreteEOM} took the weight of node $i$, a bond with zero rule weight would act on the neighbor but not on node $i$. The forces of the bond on its two nodes would then not be equal and opposite, and linear momentum would not be conserved. In the fracture examples, this form produced spurious damage at the free faces, which spread over the plate. Each damaged node switched to the standard scheme and enlarged the boundary between the two schemes. We therefore weight the force state at each end of a bond with the weight of its own node:
 %
@@ -596,14 +596,14 @@ Dynamic crack branching is a standard test for PD fracture models \cite{ha2010st
 \end{figure}
 %
 
-The grid spacing is $\Delta x = 0.25 \unit{mm}$ in all directions, giving $400 \times 160 \times 20 = 1{,}280{,}000$ nodes, and the horizon is $\delta = 5 \Delta x$. We run $5000$ steps of $\Delta t = 10 \unit{ns}$. The reduced simulations use Q4-R for $m = 5$ and the Gaussian influence function, with $72$ active nodes out of $514$ for both models (LPS: the rule for $\nu = 1/4$).\todo{Examples~2--4 were run with the earlier reduced weights (degree two, divided by $r^{2}$, $\underline{\omega}$ not in the basis). Rerun all three with the Q4-R weights of each model for the Gaussian influence function, and update the damage figures, the run times and the text.}
+The grid spacing is $\Delta x = 0.25 \unit{mm}$ in all directions, giving $400 \times 160 \times 20 = 1{,}280{,}000$ nodes, and the horizon is $\delta = 5 \Delta x$. We run $5000$ steps of $\Delta t = 10 \unit{ns}$. The reduced simulations use Q4-R for $m = 5$ and the Gaussian influence function, with $72$ active nodes out of $514$ for both models (LPS: the rule for $\nu = 1/4$).\todo{Add the CPU run times of Examples~2--4 when the CPU runs finish.}
 
-Figure~\ref{fig:Example2Damage} shows the damage at the mid-plane at the end of the simulation. For both models, the reduced rule reproduces the crack of the standard scheme: the straight segment, the branching point and the two branches. The branches of LPS open at a slightly wider angle than those of BB-PD, with either rule. The reduced rule shortens the run time by $23\%$ for BB-PD and by $21\%$ for LPS (Table~\ref{table:RunTimes}).
+Figure~\ref{fig:Example2Damage} shows the damage at the mid-plane at the end of the simulation. For both models, the reduced rule reproduces the crack of the standard scheme: the straight segment, the branching point and the two branches. The branches of LPS open at a slightly wider angle than those of BB-PD, with either rule. On the GPU in double precision, Q4-R shortens the run time of LPS by $20\%$ and leaves that of BB-PD unchanged. With the active-only test, the savings are $29\%$ for BB-PD and $31\%$ for LPS (Table~\ref{table:RunTimes}).
 %
 \begin{figure}
   \centering
   \includegraphics[width=\textwidth]{Figures/Example2-Damage}
-  \caption{Damage at the mid-plane of Example~2 after $5000$ steps ($m = 5$). Top: BB-PD; bottom: LPS; left: standard scheme; right: reduced rule Q4-R.}
+  \caption{Damage at the mid-plane of Example~2 after $5000$ steps ($m = 5$). Top: BB-PD; bottom: LPS; left: standard scheme; right: reduced rule Q4-R with the full breaking test. Computed on the GPU in double precision.}
   \label{fig:Example2Damage}
 \end{figure}
 %
@@ -622,7 +622,7 @@ This example has several crack tips that grow at the same time. A square plate o
 
 The grid spacing is $\Delta x = 0.1 \unit{mm}$, giving $200 \times 200 \times 48 = 1{,}920{,}000$ nodes in the plate, and the horizon is $\delta = 3 \Delta x$. We run $6500$ steps of $\Delta t = 5 \unit{ns}$. The reduced simulations use Q4-R for $m = 3$, with $36$ (BB-PD) and $66$ (LPS, $\nu = 1/4$) active nodes out of $122$.
 
-Figure~\ref{fig:Example3Damage} compares the damage at the mid-plane. A crack grows from the left pre-crack to the left edge, and one crack grows from each inclined pre-crack, turning horizontal toward the right edge. The reduced rule reproduces these paths for both models. The run time drops by $23\%$ for BB-PD and by $26\%$ for LPS.
+Figure~\ref{fig:Example3Damage} compares the damage at the mid-plane. A crack grows from the left pre-crack to the left edge, and one crack grows from each inclined pre-crack, turning horizontal toward the right edge. The reduced rule reproduces these paths for both models. In double precision, Q4-R shortens the run time of LPS by $19\%$. The active-only test shortens it by $41\%$ for BB-PD and $27\%$ for LPS.
 %
 \begin{figure}
   \centering
@@ -646,7 +646,7 @@ The last example involves the interaction and coalescence of two cracks. The pla
 
 The grid is that of Example~3, with $\delta = 4 \Delta x$. We run $3500$ steps of $\Delta t = 5 \unit{ns}$. The reduced simulations use Q4-R for $m = 4$, with $26$ (BB-PD) and $74$ (LPS, $\nu = 1/4$) active nodes out of $256$.
 
-In Fig.~\ref{fig:Example4Damage}, the inner tips of the two pre-cracks join through a short crack near the center of the plate. The outer tips grow toward the left and right edges. Again, the reduced rule reproduces the crack paths of the standard scheme for both models. The run time drops by $21\%$ for BB-PD and by $23\%$ for LPS.
+In Fig.~\ref{fig:Example4Damage}, the inner tips of the two pre-cracks join through a short crack near the center of the plate. The outer tips grow toward the left and right edges. Again, the reduced rule reproduces the crack paths of the standard scheme for both models. In double precision, Q4-R shortens the run time of LPS by $27\%$. The active-only test shortens it by $49\%$ for BB-PD and $39\%$ for LPS.
 %
 \begin{figure}
   \centering
@@ -658,22 +658,36 @@ In Fig.~\ref{fig:Example4Damage}, the inner tips of the two pre-cracks join thro
 
 \subsection{Run times}\label{subsec:RunTimes}
 
-Table~\ref{table:RunTimes} collects the run times of Examples~2--4. The reduced rule saves between $21\%$ and $26\%$ in all six cases. The saving is much smaller than the reduction in active nodes, which ranges from $44\%$ for $m = 3$ to $82\%$ for $m = 5$. We attribute the difference to work that does not shrink with the number of active nodes. This work comes from the nodes near surfaces and cracks, which keep the standard scheme, and from the nodes that switch to it as their bonds break. LPS takes about three times longer than BB-PD. A likely reason is the extra loop over the family for the dilatation in every step.
+Table~\ref{table:RunTimes} collects the run times of Examples~2--4 on the GPU; they cover the time steps and leave out the setup. In double precision, Q4-R saves $19\%$ to $27\%$ for LPS but nothing for BB-PD. A node in the rule still tests every bond of its family for breaking. In BB-PD, this test computes the stretch of the bond, which is most of the cost of its force. Leaving out the force of a bond of zero weight therefore saves little. In LPS, only the pass for the dilatation tests every bond. The force pass of a node in the rule skips its bonds of zero weight to other nodes in the rule. With the active-only test, BB-PD saves $29\%$ to $49\%$, and LPS saves $27\%$ to $39\%$. They remain smaller than the reduction in active nodes, which ranges from $46\%$ to $90\%$. We attribute the difference to work that does not shrink with the number of active nodes. This work comes from the nodes near surfaces and cracks, which keep the standard scheme, and from the nodes that switch to it as their bonds break. A node in the rule must also visit its bonds of zero weight to nodes in the standard scheme, for the second term of \eqref{eq:PairWeights}. With the standard scheme, LPS takes about $1.85$ times as long as BB-PD, because of the extra pass over the family for the dilatation.
+
+The active-only test changes the damage little. At the mid-plane, its damage differs from that of Q4-R with the full test by more than $0.1$ at no more than $0.7\%$ of the nodes. The damage figures use the full test.
+
+In single precision, the standard scheme runs $15$ to $16$ times faster than in double precision. The RTX 3090 computes in double precision at $1/64$ of its single-precision rate, so arithmetic dominates the run time in double precision. In single precision, the savings shrink. For BB-PD, Q4-R with the full test is up to $8\%$ slower than the standard scheme. We attribute this to the extra memory reads of \eqref{eq:PairWeights}: the scheme and the weight of the neighbor. The active-only test saves $5\%$ to $15\%$ for BB-PD and $9\%$ to $18\%$ for LPS.
 %
 \begin{table}
   \centering
-  \caption{Run times of the fracture examples with the standard scheme and the reduced rule Q4-R.}
+  \caption{Run times of the fracture examples on the GPU with the standard scheme, the reduced rule Q4-R with the full breaking test, and Q4-R with the active-only test. The savings are relative to the standard scheme.}
   \label{table:RunTimes}
-  \begin{tabular}{cccccc}
+  \begin{tabular}{ccccccccc}
     \toprule
-    example & $m$ & model & standard [s] & Q4-R [s] & saving \\
+    & & & & & \multicolumn{2}{c}{Q4-R} & \multicolumn{2}{c}{Q4-R, active-only} \\
+    \cmidrule(lr){6-7} \cmidrule(lr){8-9}
+    example & $m$ & model & precision & standard [s] & run time [s] & saving & run time [s] & saving \\
     \midrule
-    \multirow{2}{*}{2} & \multirow{2}{*}{5} & BB-PD & $3587.2$  & $2767.4$ & $22.9\%$ \\
-                       &                    & LPS   & $11287.9$ & $8972.7$ & $20.5\%$ \\
-    \multirow{2}{*}{3} & \multirow{2}{*}{3} & BB-PD & $1837.7$  & $1414.1$ & $23.1\%$ \\
-                       &                    & LPS   & $5722.6$  & $4239.8$ & $25.9\%$ \\
-    \multirow{2}{*}{4} & \multirow{2}{*}{4} & BB-PD & $3749.3$  & $2959.0$ & $21.1\%$ \\
-                       &                    & LPS   & $11984.4$ & $9235.9$ & $22.9\%$ \\
+    \multirow{4}{*}{2} & \multirow{4}{*}{5} & \multirow{2}{*}{BB-PD} & double & $640.3$  & $639.3$ & $0.2\%$  & $456.9$ & $28.6\%$ \\
+                       &                    &                        & single & $39.3$   & $42.2$  & $-7.2\%$ & $37.4$  & $5.0\%$ \\
+                       &                    & \multirow{2}{*}{LPS}   & double & $1183.1$ & $949.9$ & $19.7\%$ & $818.1$ & $30.8\%$ \\
+                       &                    &                        & single & $76.8$   & $73.7$  & $4.1\%$  & $64.4$  & $16.1\%$ \\
+    \midrule
+    \multirow{4}{*}{3} & \multirow{4}{*}{3} & \multirow{2}{*}{BB-PD} & double & $333.4$  & $333.2$ & $0.0\%$  & $196.4$ & $41.1\%$ \\
+                       &                    &                        & single & $21.0$   & $22.6$  & $-7.7\%$ & $19.0$  & $9.5\%$ \\
+                       &                    & \multirow{2}{*}{LPS}   & double & $616.0$  & $500.6$ & $18.7\%$ & $447.2$ & $27.4\%$ \\
+                       &                    &                        & single & $40.0$   & $40.0$  & $0.1\%$  & $36.3$  & $9.3\%$ \\
+    \midrule
+    \multirow{4}{*}{4} & \multirow{4}{*}{4} & \multirow{2}{*}{BB-PD} & double & $375.8$  & $375.6$ & $0.0\%$  & $192.9$ & $48.7\%$ \\
+                       &                    &                        & single & $22.9$   & $24.5$  & $-6.8\%$ & $19.4$  & $15.3\%$ \\
+                       &                    & \multirow{2}{*}{LPS}   & double & $695.9$  & $510.0$ & $26.7\%$ & $421.6$ & $39.4\%$ \\
+                       &                    &                        & single & $44.4$   & $42.2$  & $5.0\%$  & $36.2$  & $18.3\%$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -686,7 +700,7 @@ The fracture comparisons have limits. Agreement is judged by eye from damage map
 
 We constructed quadrature rules for complete spherical horizons on the uniform grid of meshfree PD. The weights are positive and follow from exactness conditions with a minimum-norm choice, as in the earlier 2D rules. The new element is the basis, adapted to the kernel of each model. Its monomials are divided by the power of the bond length in the linearized force: the cube for BB-PD and the square for LPS. The influence function enters the exactness conditions as a weight function, with closed-form moments for the constant and the Gaussian influence functions. For the LPS rule of degree four, the weights left free by the exactness conditions are chosen to keep the dispersion error below that of the standard scheme at every wavenumber. Reduced rules assign weights to a symmetric subset of the family only, selected by a beam search.
 
-The tests show that both the basis and the degree matter. A Cartesian basis of degree two was not uniformly better than the standard scheme, even on functions of the PD type. With the kernel-adapted basis of degree four, the rules integrate the linearized force of each model exactly for quadratic displacement fields and reproduce the wave speeds exactly. For BB-PD, their dispersion errors were smaller than those of the standard scheme at every wavenumber, with mean errors five to several hundred times smaller. This held for horizon ratios from three to six and for both a constant and a Gaussian influence function. With degree two, the errors were mostly larger than those of the standard scheme. For LPS, the standard scheme computes the weighted volume with the same rule, which cancels much of its volume error, and the minimum-norm weights did not stay below it at every wavenumber. The dispersion-optimal weights do, in all LPS cases, and for $m \geq 4$ their error almost vanishes; this result confirms the optimization, which used the same relations, rather than testing the rule independently. The reduced rules of degree four, with $10\%$ to $44\%$ of the family nodes, also stayed below the standard scheme at every wavenumber, for both models and both influence functions. In three 3D fracture problems, the reduced rules reproduced the crack paths of the standard scheme for both models. They saved about a fifth to a quarter of the run time.
+The tests show that both the basis and the degree matter. A Cartesian basis of degree two was not uniformly better than the standard scheme, even on functions of the PD type. With the kernel-adapted basis of degree four, the rules integrate the linearized force of each model exactly for quadratic displacement fields and reproduce the wave speeds exactly. For BB-PD, their dispersion errors were smaller than those of the standard scheme at every wavenumber, with mean errors five to several hundred times smaller. This held for horizon ratios from three to six and for both a constant and a Gaussian influence function. With degree two, the errors were mostly larger than those of the standard scheme. For LPS, the standard scheme computes the weighted volume with the same rule, which cancels much of its volume error, and the minimum-norm weights did not stay below it at every wavenumber. The dispersion-optimal weights do, in all LPS cases, and for $m \geq 4$ their error almost vanishes; this result confirms the optimization, which used the same relations, rather than testing the rule independently. The reduced rules of degree four, with $10\%$ to $44\%$ of the family nodes, also stayed below the standard scheme at every wavenumber, for both models and both influence functions. In three 3D fracture problems, the reduced rules reproduced the crack paths of the standard scheme for both models. On a GPU in double precision, they saved a fifth to a quarter of the run time for LPS. For BB-PD, they saved time only when the nodes in the rule tested just their bonds of nonzero weight for breaking, $29\%$ to $49\%$.
 
 The rules cover complete horizons only, so nodes near surfaces and cracks still use the standard scheme. The LPS weights of degree four and the reduced subsets were selected by the same dispersion test used to assess them, for waves along a grid axis and one value of $\nu$ at a time. A material with another Poisson's ratio needs its own rule, which the published code derives. Optimizing over several directions of propagation, rules for incomplete horizons in 3D, and quantitative crack-path measures are the next steps.
 

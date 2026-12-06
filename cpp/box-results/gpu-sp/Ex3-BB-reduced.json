@@ -3,7 +3,7 @@
   "rule": "../quadrature/csv/BB-gauss-Reduced-M3.csv", "rule_active": 36, "family": 122,
   "nodes": [200, 200, 48], "loading_layers": 3, "dx": 0.0001, "m": 3, "steps": 6500, "dt": 5e-09,
   "E": 6.5e+10, "rho": 2235, "G0": 204, "c": 5.8000177e+25, "s0": 0.0030314782,
-  "rule_nodes_initial": 1593396, "rule_nodes_final": 0, "broken_bonds": 24264496,
-  "engine": "GPU, CUDA, NVIDIA GeForce RTX 3090", "precision": "single", "check_all": true,
-  "setup_s": 0.897, "run_s": 20.990
+  "rule_nodes_initial": 1595916, "rule_nodes_final": 1546006, "broken_bonds": 2627122,
+  "engine": "GPU, CUDA, NVIDIA GeForce RTX 3090", "precision": "single", "check_all": true, "pair_weights": true,
+  "setup_s": 0.877, "run_s": 22.577
 }
