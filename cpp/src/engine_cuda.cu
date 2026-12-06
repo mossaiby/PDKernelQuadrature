@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "engine.hpp"
@@ -96,10 +97,13 @@ class CudaEngine : public Engine {
 
   void to_host() override {
     const long n = H.n, ns = H.ns;
-    for (auto [h, d] : {std::pair{H.ux, D.ux}, {H.uy, D.uy}, {H.uz, D.uz}, {H.vx, D.vx}, {H.vy, D.vy},
-                        {H.vz, D.vz}, {H.ax, D.ax}, {H.ay, D.ay}, {H.az, D.az}, {H.theta, D.theta},
-                        {H.qinv, D.qinv}})
-      CUDA_CHECK(cudaMemcpy(h, d, n * sizeof(real), cudaMemcpyDeviceToHost));
+    // Explicit array: nvcc 11.x cannot deduce a braced list of pairs in a range-for.
+    const std::pair<real*, real*> fields[] = {{H.ux, D.ux}, {H.uy, D.uy}, {H.uz, D.uz},
+                                              {H.vx, D.vx}, {H.vy, D.vy}, {H.vz, D.vz},
+                                              {H.ax, D.ax}, {H.ay, D.ay}, {H.az, D.az},
+                                              {H.theta, D.theta}, {H.qinv, D.qinv}};
+    for (const auto& f : fields)
+      CUDA_CHECK(cudaMemcpy(f.first, f.second, n * sizeof(real), cudaMemcpyDeviceToHost));
     CUDA_CHECK(cudaMemcpy(H.mode, D.mode, n, cudaMemcpyDeviceToHost));
     CUDA_CHECK(cudaMemcpy(H.mode_next, D.mode_next, n, cudaMemcpyDeviceToHost));
     std::vector<uint8_t> t((size_t)n * ns);

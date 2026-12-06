@@ -43,6 +43,7 @@ struct Options {
   int m = 0, steps = -1;
   double dt = 0;
   bool check_all = true;          // rule nodes test all their bonds for breaking
+  bool pair_weights = false;      // each end's force state is weighted with its own node's weight
 };
 
 // Host copy of the whole problem; ctx() points into it.

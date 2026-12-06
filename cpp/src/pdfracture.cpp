@@ -48,6 +48,8 @@ const char* USAGE = R"(usage: pdfracture --example 2|3|4 [options]
   --gpu [ID]         run on the GPU (build with -DPD_CUDA=ON)
   --active-only      nodes in the rule test only their nonzero-weight bonds for breaking
                      (default: all bonds of the family, so that no broken bond is missed)
+  --pair-weights     weight each end's force state of a bond with the weight of its own node
+                     (energy-consistent at the boundary between rule and standard nodes)
   --dx H --m M --steps N --dt T   override the example (SI units), e.g. for a quick test
   --verify           check instead of running: force density of a quadratic displacement field
                      against the Navier operator, at the nodes with a complete horizon
@@ -94,6 +96,7 @@ int main(int argc, char** argv) try {
       gpu = true;
       if (i + 1 < argc && argv[i + 1][0] != '-') gpu_id = std::atoi(argv[++i]);
     } else if (a == "--active-only") o.check_all = false;
+    else if (a == "--pair-weights") o.pair_weights = true;
     else if (a == "--verify") verify = true;
     else if (a == "--dx") o.dx = std::atof(next());
     else if (a == "--m") o.m = std::atoi(next());
@@ -220,12 +223,12 @@ int main(int argc, char** argv) try {
                "  \"nodes\": [%d, %d, %d], \"loading_layers\": %d, \"dx\": %.6g, \"m\": %d, \"steps\": %ld, \"dt\": %.6g,\n"
                "  \"E\": %.6g, \"rho\": %.6g, \"G0\": %.6g, \"c\": %.8g, \"s0\": %.8g,\n"
                "  \"rule_nodes_initial\": %ld, \"rule_nodes_final\": %ld, \"broken_bonds\": %ld,\n"
-               "  \"engine\": \"%s\", \"precision\": \"%s\", \"check_all\": %s,\n"
+               "  \"engine\": \"%s\", \"precision\": \"%s\", \"check_all\": %s, \"pair_weights\": %s,\n"
                "  \"setup_s\": %.3f, \"run_s\": %.3f\n}\n",
                ex.id, o.model.c_str(), o.scheme.c_str(), o.degree, o.omega.c_str(), o.nu, P.rule_file.c_str(),
                P.nact, P.ns, P.nx, P.ny - 2 * P.layers, P.nz, P.layers, ex.dx, ex.m, steps, ex.dt, o.E, o.rho, o.G0, P.c, P.s0,
                P.n_rule_initial, P.count_rule(), broken, engine->name().c_str(),
-               sizeof(real) == 8 ? "double" : "single", o.check_all ? "true" : "false", t_setup, t_run);
+               sizeof(real) == 8 ? "double" : "single", o.check_all ? "true" : "false", o.pair_weights ? "true" : "false", t_setup, t_run);
   std::fclose(f);
   std::printf("output %s.* written in %.1f s\n", out.c_str(), seconds_since(t2));
   return 0;

@@ -1,0 +1,9 @@
+{
+  "example": 4, "model": "BB", "scheme": "reduced", "degree": 4, "omega": "gauss", "nu": 0.25,
+  "rule": "../quadrature/csv/BB-gauss-Reduced-M4.csv", "rule_active": 26, "family": 256,
+  "nodes": [200, 200, 48], "loading_layers": 4, "dx": 0.0001, "m": 4, "steps": 3500, "dt": 5e-09,
+  "E": 6.5e+10, "rho": 2235, "G0": 204, "c": 1.8351618e+25, "s0": 0.0026253371,
+  "rule_nodes_initial": 1505120, "rule_nodes_final": 157692, "broken_bonds": 12588874,
+  "engine": "GPU, CUDA, NVIDIA GeForce RTX 3090", "precision": "double", "check_all": true,
+  "setup_s": 1.625, "run_s": 362.058
+}

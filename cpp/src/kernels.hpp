@@ -54,7 +54,17 @@ struct Ctx {
 
   real dt = 0;
   int check_all = 1;  // rule nodes also test the zero-weight bonds for breaking
+  // Each end's force state is weighted with its own node's weight (W_is for T[x_i], W_j,-s for
+  // T[x_j]), instead of node i's weight for both. The two agree unless i and j use different
+  // schemes; at that boundary only this form is energy-consistent (equal and opposite forces).
+  int pair_weights = 0;
 };
+
+// Weight of the reverse bond (j, -s), with the scheme of node j.
+PD_HD real weight_of(const Ctx& C, long j, int s) {
+  const real* W = C.mode[j] == MODE_RULE ? C.s_wrule : C.s_wstd;
+  return W[C.s_mirror[s]];
+}
 
 PD_HD uint8_t* bond_state(const Ctx& C, long i, int s) { return C.st + i * C.st_i + s * C.st_s; }
 
@@ -70,9 +80,17 @@ PD_HD void deformed_bond(const Ctx& C, long i, int s, long j, real& mx, real& my
 
 // Number of bonds a node evaluates: all of them in the standard scheme; in the rule only those
 // with nonzero weight, or all of them for the breaking test when check_all is set.
-PD_HD int force_count(const Ctx& C, uint8_t mode) { return mode == MODE_RULE ? C.nact : C.ns; }
+// With pair weights, a rule node needs all bonds: a zero-weight bond still carries the force of
+// a neighbor in the standard scheme.
+PD_HD int force_count(const Ctx& C, uint8_t mode) {
+  return mode == MODE_RULE && !C.pair_weights ? C.nact : C.ns;
+}
 PD_HD int check_count(const Ctx& C, uint8_t mode) {
   return mode == MODE_RULE && !C.check_all ? C.nact : C.ns;
+}
+// A zero-weight bond of a rule node whose neighbor is also in the rule carries no force.
+PD_HD bool idle_bond(const Ctx& C, uint8_t mode, int s, long j) {
+  return mode == MODE_RULE && s >= C.nact && C.mode[j] == MODE_RULE;
 }
 
 // Start of a step: first half kick and drift of velocity Verlet, prescribed velocities.
@@ -107,13 +125,16 @@ PD_HD void mark_broken(const Ctx& C, long i) {
 PD_HD void bb_force(const Ctx& C, long i) {
   uint8_t mode = C.mode[i];
   const real* W = mode == MODE_RULE ? C.s_wrule : C.s_wstd;
-  int cnt = check_count(C, mode);
+  // With pair weights, a rule node also visits its zero-weight bonds to neighbors in the standard
+  // scheme; without the full breaking test, it skips those to rule neighbors.
+  int cnt = C.pair_weights ? C.ns : check_count(C, mode);
   real fx = 0, fy = 0, fz = 0;
   bool broke = false;
   for (int s = 0; s < cnt; ++s) {
     uint8_t* p = bond_state(C, i, s);
     if (load_relaxed(p) != BOND_INTACT) continue;
     long j = i + C.s_lin[s];
+    if (C.pair_weights && !C.check_all && idle_bond(C, mode, s, j)) continue;
     real mx, my, mz, e;
     deformed_bond(C, i, s, j, mx, my, mz, e);
     real str = e / C.s_xi[s];
@@ -122,7 +143,9 @@ PD_HD void bb_force(const Ctx& C, long i) {
       broke = true;
       continue;
     }
-    real f = C.c * C.s_om[s] * str * W[s];
+    // PMB: T[x_i]<xi> = c om s m / 2 on both ends, so the pair force has the mean weight.
+    real w = C.pair_weights ? real(0.5) * (W[s] + weight_of(C, j, s)) : W[s];
+    real f = C.c * C.s_om[s] * str * w;
     fx += f * mx, fy += f * my, fz += f * mz;
   }
   if (broke) mark_broken(C, i);
@@ -165,12 +188,13 @@ PD_HD void lps_force(const Ctx& C, long i) {
   for (int s = 0; s < cnt; ++s) {
     if (load_relaxed(bond_state(C, i, s)) != BOND_INTACT) continue;
     long j = i + C.s_lin[s];
+    if (idle_bond(C, mode, s, j)) continue;
     real mx, my, mz, e;
     deformed_bond(C, i, s, j, mx, my, mz, e);
     real om = C.s_om[s], xi = C.s_xi[s], tj = C.theta[j], qj = C.qinv[j];
-    real t = 3 * C.kappa * om * xi * (qi * ti + qj * tj) +
-             15 * C.mu * om * (qi * (e - ti * xi / 3) + qj * (e - tj * xi / 3));
-    t *= W[s];
+    real t_i = 3 * C.kappa * om * xi * qi * ti + 15 * C.mu * om * qi * (e - ti * xi / 3);
+    real t_j = 3 * C.kappa * om * xi * qj * tj + 15 * C.mu * om * qj * (e - tj * xi / 3);
+    real t = C.pair_weights ? t_i * W[s] + t_j * weight_of(C, j, s) : (t_i + t_j) * W[s];
     fx += t * mx, fy += t * my, fz += t * mz;
   }
   finish(C, i, fx, fy, fz);

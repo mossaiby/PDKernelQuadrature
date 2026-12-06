@@ -52,11 +52,20 @@ double orient(double ax, double ay, double bx, double by, double cx, double cy) 
   return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
 }
 
-// Does the bond P-Q cross the crack A-B (in the xy plane)? Touching does not count.
-bool crosses(double px, double py, double qx, double qy, const Crack& k) {
-  double d1 = orient(k.x1, k.y1, k.x2, k.y2, px, py), d2 = orient(k.x1, k.y1, k.x2, k.y2, qx, qy);
+// A pre-crack, with the side (+1 or -1 of orient) given to nodes that lie exactly on its line.
+struct Cut {
+  Crack k;
+  int tie;
+};
+
+// Does the bond P-Q cross the crack A-B (in the xy plane)? A crack tip that only touches the bond
+// does not count; a node on the crack line counts as being on side `tie`.
+bool crosses(double px, double py, double qx, double qy, const Cut& c) {
+  const Crack& k = c.k;
+  auto side = [&](double d) { return d > 0 ? 1 : d < 0 ? -1 : c.tie; };
+  int s1 = side(orient(k.x1, k.y1, k.x2, k.y2, px, py)), s2 = side(orient(k.x1, k.y1, k.x2, k.y2, qx, qy));
   double d3 = orient(px, py, qx, qy, k.x1, k.y1), d4 = orient(px, py, qx, qy, k.x2, k.y2);
-  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+  return s1 != s2 && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
 }
 
 // int_0^delta omega(r) r^p dr by Gauss-Legendre.
@@ -148,14 +157,26 @@ void Problem::build(const Options& o) {
   for (int k = 0; k < ns; ++k) q += s_om[k] * s_xi[k] * s_xi[k] * s_wrule[k];
   qrule_inv = q > 0 ? real(1 / q) : real(0);
 
-  // Pre-cracks are shifted by a tiny distance along their normal, so that nodes lying on a crack
-  // line fall on one side of it.
-  std::vector<Crack> cracks;
+  // Pre-cracks are cut in coordinates relative to the center of the plate, in which the nodes are
+  // exactly symmetric: (i - (n - 1) / 2) dx changes only its sign under a mirror or a half turn,
+  // and so does every orientation test. The cut then has the symmetry of the example (Example 3:
+  // mirror in y = 0; Example 4: half turn), also for bonds that pass exactly through a crack tip.
+  // A node exactly on a crack line is put on one side of it, as if the crack moved slightly along x
+  // (along y for a horizontal crack), away from the center (positive if its midpoint is on the
+  // center line). Mirrored cracks then give mirrored sides, and the cracks keep their geometry.
+  const double xc = 0.5 * (ex.x0 + ex.x1), yc = 0.5 * (ex.y0 + ex.y1);
+  std::vector<Cut> cracks;
   for (auto k : ex.cracks) {
-    double tx = k.x2 - k.x1, ty = k.y2 - k.y1, L = std::hypot(tx, ty), eps = 1e-6 * dx;
-    k.x1 -= eps * ty / L, k.x2 -= eps * ty / L, k.y1 += eps * tx / L, k.y2 += eps * tx / L;
-    cracks.push_back(k);
+    k.x1 -= xc, k.x2 -= xc, k.y1 -= yc, k.y2 -= yc;
+    double tx = k.x2 - k.x1, ty = k.y2 - k.y1, L = std::hypot(tx, ty);
+    const bool horizontal = std::abs(ty) < 1e-12 * L;
+    double off = horizontal ? 0.5 * (k.y1 + k.y2) : 0.5 * (k.x1 + k.x2);
+    int move = std::abs(off) < 1e-9 * L || off > 0 ? 1 : -1;
+    // orient(A, B, P) of a node P on the line, after the crack moves by `move` along x (or y).
+    int tie = horizontal ? (tx > 0 ? -move : move) : (ty > 0 ? move : -move);
+    cracks.push_back({k, tie});
   }
+  const double cx = 0.5 * (nx - 1), cy = 0.5 * (ny - 1);
 
   // Bond states, node modes, boundary layers.
   st.assign((size_t)n * ns, BOND_INTACT);
@@ -166,12 +187,14 @@ void Problem::build(const Options& o) {
 #pragma omp parallel for schedule(dynamic, 1024) reduction(+ : nrule)
   for (long i = 0; i < n; ++i) {
     int ix = i % nx, iy = (i / nx) % ny, iz = i / ((long)nx * ny);
-    double px = x(i), py = y(i);
-    std::vector<const Crack*> near;
-    for (auto& k : cracks)
+    double px = (ix - cx) * dx, py = (iy - cy) * dx;
+    std::vector<const Cut*> near;
+    for (auto& c : cracks) {
+      const Crack& k = c.k;
       if (px >= std::min(k.x1, k.x2) - delta - dx && px <= std::max(k.x1, k.x2) + delta + dx &&
           py >= std::min(k.y1, k.y2) - delta - dx && py <= std::max(k.y1, k.y2) + delta + dx)
-        near.push_back(&k);
+        near.push_back(&c);
+    }
     bool complete = true;
     double qs = 0;
     for (int s = 0; s < ns; ++s) {
@@ -222,6 +245,7 @@ Ctx Problem::ctx() {
   C.load = ex.load_kind == 1 ? real(ex.load / ex.dx) : real(ex.load);  // traction -> body force density
   C.dt = ex.dt;
   C.check_all = opt.check_all;
+  C.pair_weights = opt.pair_weights;
   return C;
 }
 
