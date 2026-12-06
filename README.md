@@ -65,14 +65,18 @@ paper/
     *.pdf, *.eps         built figures, used by main.tex
     data/dispersion/     dispersion errors, BB and LPS, both influence functions, m = 3..6, full and
                          reduced rules (written by dispersion/dispersion.py)
-    data/damage/         damage fields of Examples 2-4, standard and reduced rules
+    data/damage/         damage fields of Examples 2-4, standard scheme and Q4-R (GPU, double precision)
 quadrature/               supplementary data: points and weights of the Q2 and Q4 rules of BB and
                           LPS, both influence functions, full and reduced, m = 3..6 (PDF and Markdown tables, CSV, JSON), the Python
                           code that derives them and a check script; see its README
 dispersion/               dispersion.py, the Python code of Example 1 (dispersion errors)
+cpp/                      C++/OpenMP code of all four examples, with an optional CUDA engine;
+                          run_examples.sh reproduces the results, run_timings.sh the run-time
+                          table; box-results/ holds the summaries and mid-thickness damage of the
+                          paper's runs; see its README
 ```
 
-The raw simulation output (four zip archives, about 67 MB) is not in the repository.
+The full 3D output of the fracture runs is not in the repository; `cpp/run_examples.sh` writes it.
 
 ## Building
 
@@ -107,8 +111,11 @@ bar wave speed c0 = sqrt(E/rho), so they are in 1/m. The horizon is delta = 1 mm
 the grid spacing is delta/m. `summary.csv` holds the mean |error| over 0 < k <= pi/delta (paper,
 summary table of Example 1). To regenerate them: `python dispersion/dispersion.py` (needs numpy).
 
-Damage files (`data/damage/Ex<n>-<model>-<standard|reduced>.csv`) hold x [mm], y [mm] and the
-damage on the mid-thickness plane; the first line names the source run.
+Damage files (`data/damage/Ex<n>-<BB|OSB>-<standard|reduced>.csv`; OSB is LPS) hold x [mm],
+y [mm] and the damage on the mid-thickness plane; the first line names the source run. They are
+the `-slice.csv` files of `cpp/box-results/gpu-dp/`. To redraw the figures:
+`gnuplot Example2-Damage.plt` (EPS) or `gnuplot -e "fmt='pdf'" Example2-Damage.plt`, from
+`paper/Figures`.
 
 ## Still to do
 

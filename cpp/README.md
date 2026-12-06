@@ -18,7 +18,8 @@ cmake -S . -B build
 cmake --build build -j
 ```
 
-For the GPU engine, also install the CUDA toolkit (12.x or 13.x):
+For the GPU engine, also install the CUDA toolkit (11.5 or newer; the paper's runs used CUDA 11.5
+with g++ 11.4 on Ubuntu 22.04, where `sudo apt install nvidia-cuda-toolkit` provides it):
 
 ```
 cmake -S . -B build -DPD_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86   # 86 = RTX 3090
@@ -26,10 +27,11 @@ cmake --build build -j
 ```
 
 The CUDA build compiles the same program with an extra `--gpu` option. If nvcc rejects your g++
-version as too new, add `-DCMAKE_CUDA_HOST_COMPILER=g++-13` (or another supported version).
+version as too new, add `-DCMAKE_CUDA_HOST_COMPILER=g++-11` (or another supported version).
 Other options:
 
-- `-DPD_SINGLE=ON`: single-precision fracture solver (see GPU below).
+- `-DPD_SINGLE=ON`: single-precision fracture solver (see GPU below). Build it in a separate
+  folder, e.g. `cmake -S . -B build-sp -DPD_CUDA=ON -DPD_SINGLE=ON`.
 - `-DPD_NATIVE=OFF`: no `-march=native`, for a binary that runs on another CPU.
 
 ## Running
@@ -51,15 +53,18 @@ The script writes:
 Set the number of threads with `OMP_NUM_THREADS`. On a multi-socket machine,
 `OMP_PROC_BIND=spread OMP_PLACES=cores` usually helps.
 
-A single run:
+A single run, as in the paper:
 
 ```
-build/pdfracture --example 2 --model LPS --scheme reduced --out results/Ex2-LPS-reduced
+build/pdfracture --example 2 --model LPS --scheme reduced --pair-weights --out results/Ex2-LPS-reduced
 build/pdfracture --help
 ```
 
-`--scheme reduced` uses Q4-R, `full` uses Q4, `--degree 2` selects Q2. The rules are read from
-`../quadrature`:
+`--scheme reduced` uses Q4-R, `full` uses Q4, `--degree 2` selects Q2. Use `--pair-weights`
+whenever a rule is used: without it, momentum is not conserved where nodes in the rule meet
+nodes in the standard scheme, and spurious damage appears at the free faces (see Modelling
+choices below). It makes no difference with `--scheme standard`. `--active-only` is the faster
+breaking test of the paper's run-time table. The rules are read from `../quadrature`:
 
 - BB-PD: `csv/BB-<omega>-<Full|Reduced>-M<m>.csv`.
 - LPS: the rule for the Poisson's ratio of the run, `nu-0.25/csv/...` for the default ν = 1/4.
@@ -107,13 +112,26 @@ Modelling choices (described in the paper):
 
 - The body is divided into cubic cells of edge dx, with a node at the centre of each cell (paper,
   Section 2.4): 400 × 160 × 20 nodes for Example 2 and 200 × 200 × 48 for Examples 3 and 4.
-- Bonds that cross a pre-crack are broken at the start. The crack lines are shifted by 10⁻⁶ dx
-  along their normal, so that nodes on a line fall on one side of it.
+- Bonds that cross a pre-crack are broken at the start. The test uses node coordinates relative
+  to the centre of the plate, (i − (n−1)/2) dx, which change sign exactly under a mirror, so the
+  initial damage keeps the symmetry of the problem. A node that lies exactly on a crack line is
+  put on one side of it, as if the crack were moved by a tiny amount away from the centre (along
+  x, or along y for a horizontal crack). A bond that only touches a crack tip is not cut.
 - A node uses the rule only if its whole family is inside the body and intact. It switches to
   the standard scheme for good once any of its bonds breaks, including a bond broken by the
-  neighbour. A node in the rule tests all bonds of its family for breaking, and sums the force
-  only over its nonzero-weight bonds. `--active-only` restricts the breaking test to those
-  bonds too (faster, but a broken zero-weight bond can then go unnoticed).
+  neighbour.
+- Pair weights (`--pair-weights`, paper eq. PairWeights): the force of node i is the sum over
+  its bonds of T[x_i]⟨ξ⟩ W_ij − T[x_j]⟨−ξ⟩ W_ji, where W_ij is the weight node i gives to the bond
+  (β dx³ in the standard scheme, w dx³ in the rule). Each bond then acts on its two nodes with
+  equal and opposite forces. For BB-PD this is the PMB force with the mean weight; for LPS each
+  end uses its own θ and q. With both nodes in the same scheme it is the usual sum. A node in the
+  rule therefore visits its whole family; only zero-weight bonds to other nodes in the rule carry
+  no force and are skipped in the force sum.
+- Breaking test: a node in the rule tests all bonds of its family by default. With
+  `--active-only` it tests only its nonzero-weight bonds. A zero-weight bond to a node in the
+  standard scheme is still tested by that node; a zero-weight bond between two nodes in the
+  rule is not tested until one of them leaves the rule, so it may break late. In Examples 2-4
+  this changed the damage by more than 0.1 at under 0.7% of the mid-plane nodes.
 - Example 2: the traction σ is a body force density σ/dx on the outermost cell layer at the top
   and bottom faces (Ha and Bobaru 2010).
 - Examples 3 and 4: the velocity ±v is prescribed in y on fictitious layers of thickness δ (m node
@@ -138,10 +156,37 @@ the GPU (one CUDA thread per node). `src/engine_cuda.cu` holds the GPU engine, a
 On the GPU the bond states are stored offset-major, so that a warp reads consecutive bytes.
 
 GeForce cards have a low double-precision rate: 1/64 of single precision. On an RTX 3090,
-double-precision runs are limited by that rate (about 0.56 TFLOPS). Single precision
-(`-DPD_SINGLE=ON`) is where the GPU pays off. The solver computes the bond extension without
-cancellation and works with displacements, not positions, which suits single precision. Still,
-compare one run of each example against double precision before relying on it.
+double-precision runs are limited by that rate (about 0.56 TFLOPS), and single precision
+(`-DPD_SINGLE=ON`) runs Examples 2-4 15 to 16 times faster. The solver computes the bond
+extension without cancellation and works with displacements, not positions, which suits single
+precision. Still, round-off grows once cracks branch. In single precision the damage fields
+are not exactly symmetric (up to 0.3-0.5 in damage at single nodes by the end), because the
+summation order differs between mirror nodes. Compared with double precision, the damage at the
+mid-plane differs by more than 0.3 at up to 0.25% of the nodes, except in Example 3 with LPS
+(about 1.2%). In double precision, the damage of Examples 2-4 is exactly
+symmetric. The paper's damage figures therefore use double precision.
 
 Memory on the GPU is about one byte per bond plus about 100 bytes per node: 0.85 GB for
 Example 2.
+
+## Run times of the paper
+
+`run_timings.sh` runs Examples 2-4 one at a time, as for the paper's run-time table: on the GPU
+in single and double precision, then on the CPU with all cores; each with the standard scheme,
+Q4-R (`--pair-weights`) and Q4-R with `--active-only`. It needs the builds `build` (with
+`-DPD_CUDA=ON`) and `build-sp` (with `-DPD_SINGLE=ON` as well), writes
+`runs/<suite>/Ex<n>-<model>-<variant>.{json,log}` and `-slice.csv`, and logs to
+`runs/progress.log`. Finished runs are skipped, so it can be restarted.
+
+The paper's runs were made on a virtual machine with two Intel Xeon E5-2678 v3 (30 cores in
+all, 2.5 GHz, two NUMA nodes), 105 GiB of memory and an NVIDIA GeForce RTX 3090 (24 GB), under
+Ubuntu 22.04 with g++ 11.4 and CUDA 11.5. Their summaries and mid-thickness damage are in
+`box-results/`:
+
+- `gpu-dp/`, `gpu-sp/` (and `cpu/` when finished): the runs of the run-time table, as written
+  by `run_timings.sh`. The paper's damage figures are the `standard` and `reduced` slices of
+  `gpu-dp/`.
+- `diag/`, `pw/`, `snap/` and the `*.plt`/`*.png` files: diagnostic runs from the investigation
+  of the spurious damage at the free faces (without and with pair weights, early snapshots, the
+  symmetry of the damage). They were made with intermediate versions of the code and are not
+  used in the paper.

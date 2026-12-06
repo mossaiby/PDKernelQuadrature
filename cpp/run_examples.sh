@@ -24,8 +24,9 @@ for ex in $EXAMPLES; do
   for model in BB LPS; do
     label=$model; [ "$model" = LPS ] && label=OSB   # file names of the damage figures
     for scheme in standard reduced; do
+      pw=; [ "$scheme" != standard ] && pw=--pair-weights   # the paper's runs
       out=results/Ex$ex-$model-$scheme
-      "$BUILD/pdfracture" --example "$ex" --model "$model" --scheme "$scheme" --out "$out" \
+      "$BUILD/pdfracture" --example "$ex" --model "$model" --scheme "$scheme" $pw --out "$out" \
         --slice "../paper/Figures/data/damage/Ex$ex-$label-$scheme.csv" $GPU | tee "$out.log"
     done
   done
