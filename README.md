@@ -64,7 +64,8 @@ paper/
     *.plt                gnuplot scripts of the plots
     *.pdf, *.eps         built figures, used by main.tex
     data/dispersion/     dispersion errors, BB and LPS, both influence functions, m = 3..6, full and
-                         reduced rules (written by dispersion/dispersion.py)
+                         reduced rules (written by dispersion/dispersion.py); LPS with nu = 1/3, and
+                         nu = 1/4 in nu-0.25/ (drawn in lighter shades in the same panels)
     data/damage/         damage fields of Examples 2-4, standard scheme and Q4-R (GPU, double precision)
 quadrature/               supplementary data: points and weights of the Q2 and Q4 rules of BB and
                           LPS, both influence functions, full and reduced, m = 3..6 (PDF and Markdown tables, CSV, JSON), the Python
@@ -109,7 +110,9 @@ wavenumber k [1/m], the errors omega - omega_h of the standard scheme and of the
 for longitudinal and then transverse waves, and the exact omega of both waves, all divided by the
 bar wave speed c0 = sqrt(E/rho), so they are in 1/m. The horizon is delta = 1 mm for every m, and
 the grid spacing is delta/m. `summary.csv` holds the mean |error| over 0 < k <= pi/delta (paper,
-summary table of Example 1). To regenerate them: `python dispersion/dispersion.py` (needs numpy).
+summary table of Example 1). To regenerate them: `python dispersion/dispersion.py` (needs numpy),
+and `python dispersion/dispersion.py --nu 1/4` for the LPS files in `nu-0.25/`, which the
+dispersion plots also read.
 
 Damage files (`data/damage/Ex<n>-<BB|OSB>-<standard|reduced>.csv`; OSB is LPS) hold x [mm],
 y [mm] and the damage on the mid-thickness plane; the first line names the source run. They are

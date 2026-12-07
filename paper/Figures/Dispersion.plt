@@ -1,6 +1,8 @@
 # Dispersion error for one horizon ratio m and one influence function: BB-PD (top two rows)
 # and LPS (bottom two rows), longitudinal and transverse waves, full (left) and reduced (right)
-# rules. Data from dispersion/dispersion.py. Run from paper/Figures:
+# rules. The LPS panels show nu = 1/3 (data/dispersion/) and, in lighter shades, nu = 1/4
+# (data/dispersion/nu-0.25/, from dispersion.py --nu 1/4). Data from dispersion/dispersion.py.
+# Run from paper/Figures:
 #   gnuplot -e "m=3" Dispersion.plt                          (Gaussian influence function, PDF)
 #   gnuplot -e "m=3; om='const'" Dispersion.plt              (constant influence function)
 #   add -e "fmt='eps'" for EPS, -e "rel=1" for the relative error |e|/omega_exact
@@ -25,6 +27,8 @@ if (rel) { ylab(s) = sprintf("|{/:Italic e}_{/:Italic ω}|/{/:Italic ω} (%s)", 
 # Columns: 1 k, 2-4 L errors (standard, Q2, Q4), 5-7 T errors, 8 exact L, 9 exact T
 y(c, ce) = rel ? (column(1) < 10 ? NaN : abs(column(c))/column(ce)) : abs(column(c))
 f(model, sn) = sprintf("%s%s-%s-%s-M%d.csv", d, model, om, sn, m)
+# LPS with nu = 1/4 (the fracture examples), drawn in lighter shades of the same line styles
+f4(sn) = sprintf("%snu-0.25/LPS-%s-%s-M%d.csv", d, om, sn, m)
 
 set multiplot layout 4,2 margins 0.09,0.98,0.06,0.98 spacing 0.08,0.035
 set yr [0:*]
@@ -38,10 +42,22 @@ do for [model in "BB LPS"] {
     if (model eq "LPS" && wave eq "T") { set format x "%g"; set xlabel "wavenumber {/:Italic k} [1/m]" }
     do for [sn in "Full Reduced"] {
       set label 1 (sn eq "Full" ? "full" : "reduced")
-      if (model eq "BB" && wave eq "L" && sn eq "Full") { set key left top } else { unset key }
-      plot f(model, sn) using 1:(y(c0, ce))   title "standard"      w l lt 1 dt (10,5,2.5,5) lw 2 lc "black",\
-           f(model, sn) using 1:(y(c0+1, ce)) title "Q2 (degree 2)" w l lt 1 dt (7,5) lw 2 lc "blue",\
-           f(model, sn) using 1:(y(c0+2, ce)) title "Q4 (degree 4)" w l lt 1 dt 1 lw 2 lc "red"
+      if (wave eq "L" && sn eq "Full") { set key left top } else { unset key }
+      if (model eq "BB") {
+        plot f(model, sn) using 1:(y(c0, ce))   title "standard"      w l lt 1 dt (10,5,2.5,5) lw 2 lc "black",\
+             f(model, sn) using 1:(y(c0+1, ce)) title "Q2 (degree 2)" w l lt 1 dt (7,5) lw 2 lc "blue",\
+             f(model, sn) using 1:(y(c0+2, ce)) title "Q4 (degree 4)" w l lt 1 dt 1 lw 2 lc "red"
+      } else {
+        # The two key entries name the shades; the curves themselves have no title.
+        plot NaN title "{/:Italic ν} = 1/3" w l lt 1 dt 1 lw 2 lc "gray30",\
+             NaN title "{/:Italic ν} = 1/4" w l lt 1 dt 1 lw 2 lc "gray75",\
+             f4(sn) using 1:(y(c0, ce))   notitle w l lt 1 dt (10,5,2.5,5) lw 2 lc "gray65",\
+             f4(sn) using 1:(y(c0+1, ce)) notitle w l lt 1 dt (7,5) lw 2 lc "#99b3ff",\
+             f4(sn) using 1:(y(c0+2, ce)) notitle w l lt 1 dt 1 lw 2 lc "#ff9999",\
+             f(model, sn) using 1:(y(c0, ce))   notitle w l lt 1 dt (10,5,2.5,5) lw 2 lc "black",\
+             f(model, sn) using 1:(y(c0+1, ce)) notitle w l lt 1 dt (7,5) lw 2 lc "blue",\
+             f(model, sn) using 1:(y(c0+2, ce)) notitle w l lt 1 dt 1 lw 2 lc "red"
+      }
     }
   }
 }
