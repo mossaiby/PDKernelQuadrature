@@ -308,7 +308,7 @@ where the coefficients are rounded to five decimals; the computed weights follow
     \toprule
     & & & & \multicolumn{2}{c}{BB-PD, Q4} & \multicolumn{2}{c}{LPS, Q4} \\
     \cmidrule(lr){5-6} \cmidrule(lr){7-8}
-    representative node & $r / \Delta x$ & no.\ of nodes & C2 & $\underline{\omega} = 1$ & Gaussian & $\underline{\omega} = 1$ & Gaussian \\
+    representative node & $r / \Delta x$ & no.\ of nodes & C2 & constant & Gaussian & constant & Gaussian \\
     \midrule
     $\langle 0, 0, 0 \rangle$ & $0$        & $1$  & $1.20615$ & --        & --        & --        & -- \\
     $\langle 1, 0, 0 \rangle$ & $1$        & $6$  & $1.15635$ & $1.60489$ & $1.44598$ & $3.71090$ & $3.82436$ \\
@@ -338,7 +338,7 @@ The last one is the integrand of the transverse dispersion relations \eqref{eq:D
 %
 \begin{table}
   \centering
-  \caption{Exact integrals of the test integrands \eqref{eq:TestFunctions} over a complete horizon with $m = 3$ and $\underline{\omega} = 1$, and relative errors of the four schemes. Q2 and Q4 are the rules of BB-PD (top) and LPS (bottom). C2 omits the source node, where the integrands are singular.}
+  \caption{Exact integrals of the test integrands \eqref{eq:TestFunctions} over a complete horizon with $m = 3$ and the constant influence function, and relative errors of the four schemes. Q2 and Q4 are the rules of BB-PD (top) and LPS (bottom). C2 omits the source node, where the integrands are singular.}
   \label{table:IntegrationTest}
   \begin{tabular}{cccccc}
     \toprule
@@ -464,19 +464,19 @@ evaluated with the minimum-norm weights, where the mean and the maximum are take
     \midrule
     \multicolumn{3}{l}{family} & $122$ & $256$ & $514$ & $924$ \\
     \midrule
-    \multirow{4}{*}{BB-PD} & \multirow{2}{*}{$\underline{\omega} = 1$} & Q2-R & $60$ & $62$ & $80$ & $240$ \\
+    \multirow{4}{*}{BB-PD} & \multirow{2}{*}{constant} & Q2-R & $60$ & $62$ & $80$ & $240$ \\
     & & Q4-R & $36$ & $42$ & $72$ & $144$ \\
     \cmidrule(lr){2-7}
     & \multirow{2}{*}{Gaussian} & Q2-R & $122$ & $54$ & $192$ & $470$ \\
     & & Q4-R & $36$ & $26$ & $72$ & $108$ \\
     \midrule
-    \multirow{4}{*}{LPS, $\nu = 1/3$} & \multirow{2}{*}{$\underline{\omega} = 1$} & Q2-R & $86$ & $108$ & $102$ & $198$ \\
+    \multirow{4}{*}{LPS, $\nu = 1/3$} & \multirow{2}{*}{constant} & Q2-R & $86$ & $108$ & $102$ & $198$ \\
     & & Q4-R & $54$ & $66$ & $84$ & $132$ \\
     \cmidrule(lr){2-7}
     & \multirow{2}{*}{Gaussian} & Q2-R & $36$ & $120$ & $102$ & $318$ \\
     & & Q4-R & $122$ & $74$ & $84$ & $150$ \\
     \midrule
-    \multirow{4}{*}{LPS, $\nu = 1/4$} & \multirow{2}{*}{$\underline{\omega} = 1$} & Q2-R & $74$ & $98$ & $204$ & $318$ \\
+    \multirow{4}{*}{LPS, $\nu = 1/4$} & \multirow{2}{*}{constant} & Q2-R & $74$ & $98$ & $204$ & $318$ \\
     & & Q4-R & $50$ & $76$ & $102$ & $150$ \\
     \cmidrule(lr){2-7}
     & \multirow{2}{*}{Gaussian} & Q2-R & $36$ & $134$ & $156$ & $252$ \\
@@ -497,33 +497,33 @@ All examples use the material of Ha and Bobaru \cite{ha2010studies}: $E = 65 \un
 
 This example asks which rules keep the discrete dispersion relations close to the exact ones. We fix the horizon at $\delta = 1 \unit{mm}$, take $m = 3$ to $6$, so that $\Delta x = \delta / m$, and evaluate wavenumbers up to $k = \pi / \delta$. The exact relations are then the same for all $m$, and only the discretization changes. Both influence functions of Section~\ref{subsec:BBPD} are considered: $\underline{\omega} = 1$ and the Gaussian \eqref{eq:Influence}, which the fracture examples use. The LPS relations use $\nu = 1/3$. BB-PD cannot represent this value in 3D, so its micromodulus follows from $E$ through \eqref{eq:Micromodulus}, evaluated exactly. We compare the standard scheme with Q2 and Q4, each in full and reduced form. Each model uses its own rules, derived for the influence function at hand. The script that computes the errors and the resulting data are available with the quadrature rules (Remark~\ref{remark:WeightsData}).
 
-Figures~\ref{fig:DispersionConstM3}--\ref{fig:DispersionConstM6} show the dispersion errors of both models with $\underline{\omega} = 1$ for $m = 3$ to $6$, and Figs.~\ref{fig:DispersionGaussM3}--\ref{fig:DispersionGaussM6} show them with the Gaussian influence function. Table~\ref{table:DispersionSummary} summarizes both influence functions by the mean of $|e_{\omega}|/c_{0}$ over the wavenumbers evaluated. For BB-PD, Q4 has a much smaller error than the standard scheme in every case, and at every wavenumber evaluated. The factor between the mean errors lies between seven and about $460$ with $\underline{\omega} = 1$ and between five and about $100$ with the Gaussian influence function. Near $k = 0$, the Q4 curves are flat: the relative error at $k = 10 \unit{m^{-1}}$ is at most $2 \times 10^{-7}$, against $2 \times 10^{-2}$ to $8 \times 10^{-2}$ for the standard scheme. Q4 thus reproduces the wave speeds exactly, as Section~\ref{subsec:ModifiedBasis} predicts, and its error grows only with the wavenumber. Q2 behaves the opposite way. It is below the standard scheme only for $m = 3$ with $\underline{\omega} = 1$, and elsewhere its error is up to thirteen times larger. With $p = 3$ and degree two, the only condition that survives the symmetry of the cube is the one on $\underline{\omega} / r$. The row-space property of Section~\ref{subsec:Sphere} then makes the weights proportional to $1/r$, so most of the weight sits near the source node, where the integrands of \eqref{eq:DispersionBB} are small.
+Figures~\ref{fig:DispersionConstM3}--\ref{fig:DispersionConstM6} show the dispersion errors of both models with the constant influence function for $m = 3$ to $6$, and Figs.~\ref{fig:DispersionGaussM3}--\ref{fig:DispersionGaussM6} show them with the Gaussian influence function. Table~\ref{table:DispersionSummary} summarizes both influence functions by the mean of $|e_{\omega}|/c_{0}$ over the wavenumbers evaluated. For BB-PD, Q4 has a much smaller error than the standard scheme in every case, and at every wavenumber evaluated. The factor between the mean errors lies between seven and about $460$ with the constant influence function and between five and about $100$ with the Gaussian influence function. Near $k = 0$, the Q4 curves are flat: the relative error at $k = 10 \unit{m^{-1}}$ is at most $2 \times 10^{-7}$, against $2 \times 10^{-2}$ to $8 \times 10^{-2}$ for the standard scheme. Q4 thus reproduces the wave speeds exactly, as Section~\ref{subsec:ModifiedBasis} predicts, and its error grows only with the wavenumber. Q2 behaves the opposite way. It is below the standard scheme only for $m = 3$ with the constant influence function, and elsewhere its error is up to thirteen times larger. With $p = 3$ and degree two, the only condition that survives the symmetry of the cube is the one on $\underline{\omega} / r$. The row-space property of Section~\ref{subsec:Sphere} then makes the weights proportional to $1/r$, so most of the weight sits near the source node, where the integrands of \eqref{eq:DispersionBB} are small.
 %
 \begin{figure}
   \centering
   \includegraphics[width=\textwidth]{Figures/Dispersion-const-M3}
-  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 3$ with the constant influence function $\underline{\omega} = 1$: BB-PD (top two rows) and LPS (bottom two rows), longitudinal and transverse waves, full (left) and reduced (right) rules.}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 3$ with the constant influence function: BB-PD (top two rows) and LPS (bottom two rows), longitudinal and transverse waves, full (left) and reduced (right) rules.}
   \label{fig:DispersionConstM3}
 \end{figure}
 %
 \begin{figure}
   \centering
   \includegraphics[width=\textwidth]{Figures/Dispersion-const-M4}
-  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 4$ with $\underline{\omega} = 1$, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 4$ with the constant influence function, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
   \label{fig:DispersionConstM4}
 \end{figure}
 %
 \begin{figure}
   \centering
   \includegraphics[width=\textwidth]{Figures/Dispersion-const-M5}
-  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 5$ with $\underline{\omega} = 1$, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 5$ with the constant influence function, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
   \label{fig:DispersionConstM5}
 \end{figure}
 %
 \begin{figure}
   \centering
   \includegraphics[width=\textwidth]{Figures/Dispersion-const-M6}
-  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 6$ with $\underline{\omega} = 1$, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
+  \caption{Normalized dispersion error $|e_{\omega}|/c_{0}$ for $m = 6$ with the constant influence function, arranged as in Fig.~\ref{fig:DispersionConstM3}.}
   \label{fig:DispersionConstM6}
 \end{figure}
 %
@@ -556,7 +556,7 @@ Figures~\ref{fig:DispersionConstM3}--\ref{fig:DispersionConstM6} show the disper
 \end{figure}
 %
 
-The LPS model behaves differently. For longitudinal waves, its standard scheme is six to ten times more accurate than that of BB-PD. For transverse waves the gain is smaller, and for $m = 3$ there is none. The weighted volume $q$ is computed with the same rule as the other integrals. A rule that misses part of the horizon volume therefore also underestimates $q$, and the two errors largely cancel in \eqref{eq:DispersionLPS}. In BB-PD the micromodulus is fixed by the exact integral, and nothing cancels the error. With the minimum-norm weights, Q4 therefore did not stay below the standard scheme at every wavenumber (Section~\ref{subsec:DispersionOptimal}). With the dispersion-optimal weights, Q4 is below the standard scheme at every wavenumber evaluated, in all sixteen LPS cases. Its long-wave limit is again exact, with relative errors at $k = 10 \unit{m^{-1}}$ of at most $2 \times 10^{-7}$. For $m = 3$ its mean error is $3$ to $28$ times smaller than that of the standard scheme; the smallest gain is for transverse waves with the Gaussian influence function. For $m \geq 4$ its mean error is between $10^{-2}$ and $10^{-6} \unit{m^{-1}}$, three to six orders of magnitude below that of the standard scheme, and its curves lie on the horizontal axis of the figures. These results confirm the optimization \eqref{eq:DispersionOptimal}, which used the same relations and $\nu$; they are not an independent test. Q2 has a smaller mean error than the standard scheme in four of the eight cases with $\underline{\omega} = 1$ and in two with the Gaussian influence function, so degree two brings no consistent gain for LPS either.
+The LPS model behaves differently. For longitudinal waves, its standard scheme is six to ten times more accurate than that of BB-PD. For transverse waves the gain is smaller, and for $m = 3$ there is none. The weighted volume $q$ is computed with the same rule as the other integrals. A rule that misses part of the horizon volume therefore also underestimates $q$, and the two errors largely cancel in \eqref{eq:DispersionLPS}. In BB-PD the micromodulus is fixed by the exact integral, and nothing cancels the error. With the minimum-norm weights, Q4 therefore did not stay below the standard scheme at every wavenumber (Section~\ref{subsec:DispersionOptimal}). With the dispersion-optimal weights, Q4 is below the standard scheme at every wavenumber evaluated, in all sixteen LPS cases. Its long-wave limit is again exact, with relative errors at $k = 10 \unit{m^{-1}}$ of at most $2 \times 10^{-7}$. For $m = 3$ its mean error is $3$ to $28$ times smaller than that of the standard scheme; the smallest gain is for transverse waves with the Gaussian influence function. For $m \geq 4$ its mean error is between $10^{-2}$ and $10^{-6} \unit{m^{-1}}$, three to six orders of magnitude below that of the standard scheme, and its curves lie on the horizontal axis of the figures. These results confirm the optimization \eqref{eq:DispersionOptimal}, which used the same relations and $\nu$; they are not an independent test. Q2 has a smaller mean error than the standard scheme in four of the eight cases with the constant influence function and in two with the Gaussian influence function, so degree two brings no consistent gain for LPS either.
 %
 \begin{table}
   \centering
@@ -569,7 +569,7 @@ The LPS model behaves differently. For longitudinal waves, its standard scheme i
     \cmidrule(lr){3-7} \cmidrule(lr){8-12}
     $m$ & wave & standard & Q2 & Q4 & Q2-R & Q4-R & standard & Q2 & Q4 & Q2-R & Q4-R \\
     \midrule
-    \multicolumn{12}{c}{Constant influence function, $\underline{\omega} = 1$} \\
+    \multicolumn{12}{c}{Constant influence function} \\
     \midrule
     \multirow{2}{*}{$3$} & L & $92.7$ & $76.8$ & $5.7$ & $15.4$ & $3.5$ & $14.9$ & $15.8$ & $0.53$ & $6.9$ & $0.57$ \\
                          & T & $22.6$ & $21.9$ & $3.0$ & $8.6$ & $4.8$ & $36.6$ & $35.8$ & $2.1$ & $5.4$ & $3.6$ \\
