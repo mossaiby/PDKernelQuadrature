@@ -111,7 +111,7 @@ Points exact_points(const std::string& omega, int n = 400) {
   return P;
 }
 
-// Standard scheme: all nodes with 0 < r <= delta and the partial-volume factors.
+// Standard scheme: all nodes with 0 < r < delta + dx/2 and the partial-volume factors.
 Points standard_points(const std::string& omega, int m) {
   double dx = DELTA / m;
   Points P;

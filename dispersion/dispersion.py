@@ -99,11 +99,15 @@ def load_rules(path=RULES):
 
 
 def standard_rule(m):
-    """Grid nodes with 0 < r <= m (units of dx) and the partial-volume factors (paper, eq. Beta)."""
+    """Grid nodes with 0 < r < m + 1/2 (units of dx) and the partial-volume factors (paper, eq. Beta).
+
+    The cell of a node with m - 1/2 < r < m + 1/2 is partly inside the horizon, so these nodes,
+    including those just outside it, get beta = m + 1/2 - r."""
     rng = np.arange(-m, m + 1)
     X = np.array(np.meshgrid(rng, rng, rng, indexing="ij")).reshape(3, -1).T.astype(float)
     r = np.sqrt((X ** 2).sum(1))
-    X, r = X[(r > 0) & (r <= m + 1e-12)], r[(r > 0) & (r <= m + 1e-12)]
+    keep = (r > 0) & (r < m + 0.5 - 1e-12)
+    X, r = X[keep], r[keep]
     beta = np.where(r <= m - 0.5, 1.0, m + 0.5 - r)
     return X, beta
 

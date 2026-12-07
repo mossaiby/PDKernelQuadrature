@@ -35,14 +35,14 @@ std::vector<std::array<int, 3>> family_offsets(int m) {
     for (int b = -m; b <= m; ++b)
       for (int a = -m; a <= m; ++a) {
         int r2 = a * a + b * b + c * c;
-        if (r2 > 0 && r2 <= m * m) out.push_back({a, b, c});
+        if (r2 > 0 && r2 <= m * m + m) out.push_back({a, b, c});  // r < m + 1/2 (r^2 is an integer)
       }
   return out;
 }
 
 double beta_standard(double r, int m) {
   if (r <= m - 0.5) return 1.0;
-  if (r <= m + 1e-12) return m + 0.5 - r;
+  if (r < m + 0.5) return m + 0.5 - r;
   return 0.0;
 }
 

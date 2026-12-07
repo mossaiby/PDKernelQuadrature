@@ -9,7 +9,8 @@
 // Gauss-Legendre points and weights on [-1, 1].
 void gauss_legendre(int n, std::vector<double>& x, std::vector<double>& w);
 
-// Integer offsets <a, b, c> of the family: 0 < a^2 + b^2 + c^2 <= m^2, in units of the spacing.
+// Integer offsets <a, b, c> of the family of the standard scheme, in units of the spacing: every
+// node whose cell is at least partly inside the horizon, 0 < r < m + 1/2. Rule nodes have r <= m.
 std::vector<std::array<int, 3>> family_offsets(int m);
 
 // Partial-volume factor of the standard scheme (paper, eq. Beta), r in units of the spacing.

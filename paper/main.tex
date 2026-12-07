@@ -211,13 +211,13 @@ where $\beta_{ij} \in [0, 1]$ is the fraction of the cell of node $j$ that lies 
 \end{figure}
 %
 
-Silling and Askari \cite{silling2005meshfree} set $\beta_{ij} = 1$ for all nodes within the horizon. Later codes such as PDLAMMPS \cite{parks2010peridynamics} and Peridigm \cite{parks2012peridigm} use a correction that depends only on the bond length $\xi_{ij} = \|\mathbf{x}_{j} - \mathbf{x}_{i}\|$:
+Silling and Askari \cite{silling2005meshfree} set $\beta_{ij} = 1$ for all nodes within the horizon. Later codes such as PDLAMMPS \cite{parks2010peridynamics} and Peridigm \cite{parks2012peridigm} use a correction that depends only on the bond length $\xi_{ij} = \|\mathbf{x}_{j} - \mathbf{x}_{i}\|$, and they keep only nodes with $\xi_{ij} \leq \delta$ in the family. The cell of a node just outside the horizon still overlaps it, so we also include these nodes and let the factor decrease linearly to zero at $\xi_{ij} = \delta + \Delta x / 2$:
 %
 \begin{equation}\label{eq:Beta}
-  \beta_{ij} = \begin{cases} 1 & \text{if } \xi_{ij} \leq \delta - \dfrac{\Delta x}{2}, \\[6pt] \dfrac{1}{\Delta x} \left( \delta + \dfrac{\Delta x}{2} - \xi_{ij} \right) & \text{if } \delta - \dfrac{\Delta x}{2} < \xi_{ij} \leq \delta, \\[6pt] 0 & \text{otherwise}. \end{cases}
+  \beta_{ij} = \begin{cases} 1 & \text{if } \xi_{ij} \leq \delta - \dfrac{\Delta x}{2}, \\[6pt] \dfrac{1}{\Delta x} \left( \delta + \dfrac{\Delta x}{2} - \xi_{ij} \right) & \text{if } \delta - \dfrac{\Delta x}{2} < \xi_{ij} < \delta + \dfrac{\Delta x}{2}, \\[6pt] 0 & \text{otherwise}. \end{cases}
 \end{equation}
 %
-We use \eqref{eq:Beta} as the standard scheme throughout this paper. Only nodes with $\xi_{ij} \leq \delta$ belong to the family, so nodes just outside the horizon get no partial volume. It is cheap, but it is a 1D estimate applied in 3D. The true intersection of a cube and a sphere depends on the bond orientation, so the error of \eqref{eq:Beta} does too \cite{seleson2014improved,scabbia2022accurate}.
+We use \eqref{eq:Beta} as the standard scheme throughout this paper. Its family has every node with $0 < \xi_{ij} < \delta + \Delta x / 2$. It is cheap, but it is a 1D estimate applied in 3D. The true intersection of a cube and a sphere depends on the bond orientation, so the error of \eqref{eq:Beta} does too \cite{seleson2014improved,scabbia2022accurate}.
 
 Time integration uses the explicit velocity-Verlet scheme with a constant time step $\Delta t$:
 %
