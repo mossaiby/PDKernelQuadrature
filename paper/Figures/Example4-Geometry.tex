@@ -19,7 +19,6 @@
   crackp/.style={draw=red!80!black, line width=0.8pt, dash pattern=on 3pt off 1.5pt, line join=round},
   crackv/.style={draw=red!80!black, line width=0.8pt, line cap=round},% visible edge of a crack plane
   load/.style={->, draw=gray!60!black, line width=0.4pt},
-  loadline/.style={draw=gray!60!black, line width=0.4pt},
   dim/.style={<->, >={Latex[length=1.6mm]}, line width=0.4pt},
   ext/.style={line width=0.3pt, gray},
   tarrow/.style={->, >={Latex[length=1.6mm]}, line width=0.4pt},
@@ -32,6 +31,11 @@
   \draw[hidden] (10,-10,0) -- (-10,-10,0);
   \draw[hidden] (10,-10,0) -- (10,10,0);
   \draw[hidden] (10,-10,0) -- (10,-10,\T);
+  % prescribed velocity on the bottom face, at its middle layer z = T/2; drawn before the
+  % visible faces so that these hide the part behind them
+  \foreach \x in {-9,-7,...,9} {
+    \draw[load] (\x,-10,\T/2) -- (\x,-12.5,\T/2);
+  }
   % visible faces
   \draw[topf] (-10,10,\T) -- (10,10,\T) -- (10,10,0) -- (-10,10,0) -- cycle;
   \draw[side] (-10,-10,\T) -- (-10,-10,0) -- (-10,10,0) -- (-10,10,\T) -- cycle;
@@ -41,15 +45,13 @@
     \draw[crackp] (\q,\T) -- (\q,0) -- (\p,0) -- (\p,\T);
     \draw[crackv] (\p,\T) -- (\q,\T);% front-face edge
   }
-  % prescribed velocity on the top and bottom faces
-  \foreach \x in {-10,-8,...,10} {
+  % prescribed velocity on the top face, at its middle layer z = T/2 (arrows d = 2 mm apart,
+  % the outer ones d/2 from the edges)
+  \foreach \x in {-9,-7,...,9} {
     \draw[load] (\x,10,\T/2) -- (\x,12.5,\T/2);
-    \draw[load] (\x,-10,\T) -- (\x,-12.5,\T);
   }
-  \draw[loadline] (-10,12.5,\T/2) -- (10,12.5,\T/2);
-  \draw[loadline] (-10,-12.5,\T) -- (10,-12.5,\T);
   \node[above] at (0,12.5,\T/2) {$v$};
-  \node[below] at (0,-12.5,\T) {$v$};
+  \node[below] at (0,-12.5,\T/2) {$v$};
   % crack annotations on the (white) front face: tip gap below, angle at the right crack
   \draw[ext] (-1,0,\T) -- (-1,-2.3,\T); \draw[ext] (1,0,\T) -- (1,-2.3,\T);
   \draw[dim] (-1,-1.8,\T) -- (1,-1.8,\T);
@@ -58,7 +60,7 @@
   \draw ($(1,0,\T)+(1.9,0,0)$) arc (0:60:{1.9*0.3cm});
   \node[right, inner sep=1pt] at ($(1,0,\T)+(2.5,0.9,0)$) {$60^{\circ}$};
   % dimensions: width below, height right, thickness at the bottom-left edge
-  \draw[ext] (-10,-12.5,\T) -- (-10,-16.5,\T); \draw[ext] (10,-12.5,\T) -- (10,-16.5,\T);
+  \draw[ext] (-10,-10,\T) -- (-10,-16.5,\T); \draw[ext] (10,-10,\T) -- (10,-16.5,\T);
   \draw[dim] (-10,-16,\T) -- node[below, inner sep=2pt] {$20\unit{mm}$} (10,-16,\T);
   \draw[ext] (10,-10,\T) -- (13.5,-10,\T); \draw[ext] (10,10,\T) -- (13.5,10,\T);
   \draw[dim] (13,-10,\T) -- node[right] {$20\unit{mm}$} (13,10,\T);

@@ -449,25 +449,38 @@ The search starts from the full family and removes one class at a time. At each 
   s = \max_{J \in \{\mathrm{L}, \mathrm{T}\}} \max \left( \frac{\operatorname{mean}_{k} |e_{J}(k)|}{\operatorname{mean}_{k} |e^{\mathrm{std}}_{J}(k)|}, \frac{\max_{k} |e_{J}(k)|}{\max_{k} |e^{\mathrm{std}}_{J}(k)|} \right),
 \end{equation}
 %
-evaluated with the minimum-norm weights, where the mean and the maximum are taken over $0 < k \leq \pi / \delta$. The three best subsets of each size are then tried in order of increasing number of nodes, with the weights the rule actually uses. We take the first one with $s \leq 1/2$; for Q4, its errors must also be below those of the standard scheme at every wavenumber, for both waves. For LPS the selection depends on $\nu$ through \eqref{eq:DispersionLPS}, and we repeat it for $\nu = 1/4$. Table~\ref{table:ReducedNodes} lists the resulting numbers of active nodes. We denote the reduced rules by Q2-R and Q4-R. The subsets are selected by the dispersion errors, so Example~1 confirms the selection rather than testing the reduced rules independently; the fracture examples test them.
+evaluated with the minimum-norm weights, where the mean and the maximum are taken over $0 < k \leq \pi / \delta$. The three best subsets of each size are then tried in order of increasing number of nodes, with the weights the rule actually uses. We take the first one with $s \leq 1/2$; for Q4, its errors must also be below those of the standard scheme at every wavenumber, for both waves. For LPS the selection depends on $\nu$ through \eqref{eq:DispersionLPS}, and we repeat it for $\nu = 1/4$. Table~\ref{table:ReducedNodes} lists the resulting numbers of active nodes. In $22$ of the $24$ cases, Q4-R has fewer nodes than Q2-R, although it satisfies more exactness conditions. The size of a subset is set by the bound $s \leq 1/2$, not by the number of conditions. Q4 reproduces the long-wave limit, and its error starts far below that of the standard scheme, so the search can remove many classes before $s$ reaches $1/2$. The error of the full Q2 is mostly above that of the standard scheme (Section~\ref{subsec:Example1}), and only larger subsets bring it below half of it. We denote the reduced rules by Q2-R and Q4-R. The subsets are selected by the dispersion errors, so Example~1 confirms the selection rather than testing the reduced rules independently; the fracture examples test them.
 
 %
 \begin{table}
   \centering
-  \caption{Number of active nodes of the reduced rules, and of the full family for comparison. LPS: $\nu = 1/3$; with $\nu = 1/4$, Q4-R has $50$, $76$, $102$ and $150$ active nodes for $\underline{\omega} = 1$ and $66$, $74$, $72$ and $126$ for the Gaussian, for $m = 3$ to $6$.}
+  \caption{Number of active nodes of the reduced rules, and of the full family for comparison. The BB-PD rules do not depend on $\nu$; the LPS rules are selected for $\nu = 1/3$ (Example~1) and $\nu = 1/4$ (the fracture examples).}
   \label{table:ReducedNodes}
-  \begin{tabular}{cccccccccc}
+  \begin{tabular}{llccccc}
     \toprule
-    & & \multicolumn{4}{c}{BB-PD} & \multicolumn{4}{c}{LPS} \\
-    \cmidrule(lr){3-6} \cmidrule(lr){7-10}
-    & & \multicolumn{2}{c}{$\underline{\omega} = 1$} & \multicolumn{2}{c}{Gaussian} & \multicolumn{2}{c}{$\underline{\omega} = 1$} & \multicolumn{2}{c}{Gaussian} \\
-    \cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10}
-    $m$ & family & Q2-R & Q4-R & Q2-R & Q4-R & Q2-R & Q4-R & Q2-R & Q4-R \\
+    & & & \multicolumn{4}{c}{$m$} \\
+    \cmidrule(lr){4-7}
+    model & influence function & rule & $3$ & $4$ & $5$ & $6$ \\
     \midrule
-    $3$ & $122$ & $60$ & $36$ & $122$ & $36$ & $86$ & $54$ & $36$ & $122$ \\
-    $4$ & $256$ & $62$ & $42$ & $54$ & $26$ & $108$ & $66$ & $120$ & $74$ \\
-    $5$ & $514$ & $80$ & $72$ & $192$ & $72$ & $102$ & $84$ & $102$ & $84$ \\
-    $6$ & $924$ & $240$ & $144$ & $470$ & $108$ & $198$ & $132$ & $318$ & $150$ \\
+    \multicolumn{3}{l}{family} & $122$ & $256$ & $514$ & $924$ \\
+    \midrule
+    \multirow{4}{*}{BB-PD} & \multirow{2}{*}{$\underline{\omega} = 1$} & Q2-R & $60$ & $62$ & $80$ & $240$ \\
+    & & Q4-R & $36$ & $42$ & $72$ & $144$ \\
+    \cmidrule(lr){2-7}
+    & \multirow{2}{*}{Gaussian} & Q2-R & $122$ & $54$ & $192$ & $470$ \\
+    & & Q4-R & $36$ & $26$ & $72$ & $108$ \\
+    \midrule
+    \multirow{4}{*}{LPS, $\nu = 1/3$} & \multirow{2}{*}{$\underline{\omega} = 1$} & Q2-R & $86$ & $108$ & $102$ & $198$ \\
+    & & Q4-R & $54$ & $66$ & $84$ & $132$ \\
+    \cmidrule(lr){2-7}
+    & \multirow{2}{*}{Gaussian} & Q2-R & $36$ & $120$ & $102$ & $318$ \\
+    & & Q4-R & $122$ & $74$ & $84$ & $150$ \\
+    \midrule
+    \multirow{4}{*}{LPS, $\nu = 1/4$} & \multirow{2}{*}{$\underline{\omega} = 1$} & Q2-R & $74$ & $98$ & $204$ & $318$ \\
+    & & Q4-R & $50$ & $76$ & $102$ & $150$ \\
+    \cmidrule(lr){2-7}
+    & \multirow{2}{*}{Gaussian} & Q2-R & $36$ & $134$ & $156$ & $252$ \\
+    & & Q4-R & $66$ & $74$ & $72$ & $126$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -582,7 +595,7 @@ The LPS model behaves differently. For longitudinal waves, its standard scheme i
 \end{table}
 %
 
-The reduced rules Q4-R use between $10\%$ and $44\%$ of the family nodes, and Q2-R between $16\%$ and $70\%$ (Table~\ref{table:ReducedNodes}). In two cases no subset passed the selection, and the reduced rule is the full one: Q2 of BB-PD and Q4 of LPS, both with the Gaussian influence function and $m = 3$. For LPS with $\nu = 1/4$, a subset of $66$ nodes passes in that case. Q4-R is below the standard scheme at every wavenumber evaluated, in all thirty-two cases. Its mean error is about $5$ to $260$ times smaller for BB-PD and $4$ to $70$ times smaller for LPS. For BB-PD with $m = 3$ it is even more accurate than the full Q4 for longitudinal waves. Unlike the full Q2, Q2-R has a smaller mean error than the standard scheme in every case except the one where it is the full rule; its mean error is $1\%$ to $46\%$ of that of the standard scheme. Degree two imposes only a few conditions, so the choice of the subset acts as a set of free parameters, and the search uses it to reduce the dispersion error. For LPS, Q2-R still exceeds the standard scheme at up to $18\%$ of the wavenumbers for longitudinal waves, near the zeros of $e^{\mathrm{std}}_{\mathrm{L}}$; the selection requires the pointwise bound only for Q4. As for the LPS rule Q4, the subsets were selected by these same dispersion errors (Section~\ref{subsec:ReducedRules}), so these results confirm the selection rather than test it.
+The reduced rules Q4-R use between $10\%$ and $44\%$ of the family nodes, and Q2-R between $16\%$ and $70\%$ (Table~\ref{table:ReducedNodes}); for LPS with $\nu = 1/4$, Q4-R uses $14\%$ to $54\%$ and Q2-R $27\%$ to $61\%$. In two cases no subset passed the selection, and the reduced rule is the full one: Q2 of BB-PD and Q4 of LPS, both with the Gaussian influence function and $m = 3$. For LPS with $\nu = 1/4$, a subset of $66$ nodes passes in that case. Q4-R is below the standard scheme at every wavenumber evaluated, in all thirty-two cases. Its mean error is about $5$ to $260$ times smaller for BB-PD and $4$ to $70$ times smaller for LPS. For BB-PD with $m = 3$ it is even more accurate than the full Q4 for longitudinal waves. Unlike the full Q2, Q2-R has a smaller mean error than the standard scheme in every case except the one where it is the full rule; its mean error is $1\%$ to $46\%$ of that of the standard scheme. Degree two imposes only a few conditions, so the choice of the subset acts as a set of free parameters, and the search uses it to reduce the dispersion error. For LPS, Q2-R still exceeds the standard scheme at up to $18\%$ of the wavenumbers for longitudinal waves, near the zeros of $e^{\mathrm{std}}_{\mathrm{L}}$; the selection requires the pointwise bound only for Q4. As for the LPS rule Q4, the subsets were selected by these same dispersion errors (Section~\ref{subsec:ReducedRules}), so these results confirm the selection rather than test it.
 
 \subsection{Example~2: Crack branching in a pre-cracked plate}\label{subsec:Example2}
 
@@ -662,7 +675,17 @@ Table~\ref{table:RunTimes} collects the run times of Examples~2--4 on the GPU an
 
 The active-only test changes the damage little. At the mid-plane, its damage differs from that of Q4-R with the full test by more than $0.1$ at no more than $0.7\%$ of the nodes. The damage figures use the full test.
 
-In single precision, the standard scheme runs $15$ to $16$ times faster than in double precision. The RTX 3090 computes in double precision at $1/64$ of its single-precision rate, so arithmetic dominates the run time in double precision. In single precision, the savings shrink. For BB-PD, Q4-R with the full test is up to $8\%$ slower than the standard scheme. We attribute this to the extra memory reads of \eqref{eq:PairWeights}: the scheme and the weight of the neighbor. The active-only test saves $5\%$ to $15\%$ for BB-PD and $9\%$ to $18\%$ for LPS.
+We also ran the GPU code in single precision. Consumer GPUs such as the RTX 3090 compute in double precision at $1/64$ of their single-precision rate, so single precision is the usual choice on them. It also shifts the cost of a step from arithmetic to memory reads, which changes what the reduced rules can save. In single precision, the standard scheme runs $15$ to $16$ times faster than in double precision, since arithmetic dominates the run time in double precision. The savings shrink. For BB-PD, Q4-R with the full test is up to $8\%$ slower than the standard scheme. We attribute this to the extra memory reads of \eqref{eq:PairWeights}: the scheme and the weight of the neighbor. The active-only test saves $5\%$ to $15\%$ for BB-PD and $9\%$ to $18\%$ for LPS.
+
+Single precision changes the crack paths slightly. Figure~\ref{fig:Example3Precision} compares the damage of Q4-R in Example~3 in both precisions. The straight crack, the branching point and the first part of the branches are the same. The branches then open slightly wider: they reach the right edge at $y = \pm 4.15 \unit{mm}$ for BB-PD and at up to $4.65 \unit{mm}$ for LPS, against $\pm 3.95 \unit{mm}$ in double precision. At the mid-plane, the damage differs by more than $0.3$ at $0.23\%$ of the nodes for BB-PD and $1.2\%$ for LPS. The standard scheme changes as much ($0.10\%$ and $1.2\%$), so the difference comes from the precision and not from the rule. In Examples~2 and~4, the damage differs by more than $0.3$ at no more than $0.23\%$ of the nodes. The damage figures of this section use double precision.
+%
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{Figures/Example3-Precision}
+  \caption{Damage at the mid-plane of Example~3 with Q4-R on the GPU, in double precision (left) and in single precision (middle), and their difference (right). Top: BB-PD; bottom: LPS.}
+  \label{fig:Example3Precision}
+\end{figure}
+%
 
 On the CPU, the savings follow those on the GPU in double precision. Q4-R with the full test saves $20\%$ to $33\%$ for LPS, and for BB-PD it is about $1\%$ slower than the standard scheme. The active-only test saves $28\%$ to $58\%$ for BB-PD and $33\%$ to $50\%$ for LPS. With the standard scheme, the GPU in double precision runs $6.2$ to $6.7$ times faster than the CPU with $30$ threads. In double precision, the CPU and the GPU give the same damage fields.
 %

@@ -113,8 +113,10 @@ summary table of Example 1). To regenerate them: `python dispersion/dispersion.p
 
 Damage files (`data/damage/Ex<n>-<BB|OSB>-<standard|reduced>.csv`; OSB is LPS) hold x [mm],
 y [mm] and the damage on the mid-thickness plane; the first line names the source run. They are
-the `-slice.csv` files of `cpp/box-results/gpu-dp/`. To redraw the figures:
-`gnuplot Example2-Damage.plt` (EPS) or `gnuplot -e "fmt='pdf'" Example2-Damage.plt`, from
+the `-slice.csv` files of `cpp/box-results/gpu-dp/`. The files `Ex3-*-single.csv` are the
+single-precision runs of Example 3, from `cpp/box-results/gpu-sp/`, for the precision figure
+(`Example3-Precision.plt`, which needs `paste` on the path, e.g. from Git Bash). To redraw the
+figures: `gnuplot Example2-Damage.plt` (EPS) or `gnuplot -e "fmt='pdf'" Example2-Damage.plt`, from
 `paper/Figures`.
 
 ## Still to do
