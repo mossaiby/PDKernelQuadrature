@@ -1,14 +1,15 @@
 """Check the quadrature rules in quadrature-rules.json (Python 3 standard library only).
 
 For every rule it checks that
-  - the full node sets contain exactly the grid nodes with 0 < r <= m (in units of dx),
+  - the full node sets contain exactly the grid nodes with 0 < r < m + 1/2 (in units of dx), the
+    family of the standard scheme,
   - the reduced node sets lie inside them, and every node of a reduced set is used by Q2 or Q4,
   - the active nodes of every rule generate the whole grid (index 1 in Z^3), so the rule has no
     zero-energy modes,
   - every node set is invariant under the 48 symmetries of the cube, and nodes related by a
     symmetry carry the same weight,
   - all weights of a full rule are positive; in a reduced rule each weight is positive or zero
-    (node not used by that rule); the LPS Q4 weights are at least 0.1 (dispersion-optimal rules),
+    (node not used by that rule); the Q4 weights are at least 0.1 (dispersion-optimal rules),
   - the exactness conditions hold: sum_i w_i omega(r_i) phi(x_i) = integral of omega phi over the
     ball of radius m, for phi = x^a y^b z^c / r^p with p = 3, 1 <= a + b + c <= n (BB) or p = 2,
     a + b + c <= n (LPS), and n = 2 (Q2) or 4 (Q4); omega = 1 or exp(-r^2 / m^2).
@@ -63,14 +64,14 @@ for rule in data["rules"]:
     m, p, omega = rule["m"], rule["power"], rule["omega"]
     nodes = [tuple(q) for q in rule["nodes"]]
     S = set(nodes)
-    ball = {q for q in itertools.product(range(-m, m + 1), repeat=3) if 0 < sum(c * c for c in q) <= m * m}
+    ball = {q for q in itertools.product(range(-m, m + 1), repeat=3) if 0 < sum(c * c for c in q) <= m * m + m}
     problems = []
     if len(S) != len(nodes):
         problems.append("duplicate nodes")
     if rule["set"] == "full" and S != ball:
-        problems.append("full node set is not the ball")
+        problems.append("full node set is not the family 0 < r < m + 1/2")
     if not S <= ball:
-        problems.append("nodes outside the ball")
+        problems.append("nodes outside the family")
     for name, w in rule["weights"].items():
         n = int(name[1:])
         W = dict(zip(nodes, w))
@@ -79,7 +80,7 @@ for rule in data["rules"]:
             problems.append(f"{name}: active nodes do not generate the grid (zero-energy modes)")
         if (min(w) <= 0 if rule["set"] == "full" else min(w) < 0):
             problems.append(f"{name}: non-positive weight")
-        if rule["model"] == "LPS" and name == "Q4" and min(x for x in w if x != 0) < 0.1 - 1e-8:
+        if name == "Q4" and min(x for x in w if x != 0) < 0.1 - 1e-8:
             problems.append(f"{name}: weight below 0.1")
         for (perm, sign) in OPS:
             if any(W.get(tuple(sign[k] * q[perm[k]] for k in range(3))) != W[q] for q in nodes):

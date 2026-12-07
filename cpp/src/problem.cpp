@@ -125,7 +125,7 @@ void Problem::build(const Options& o) {
   auto offs = family_offsets(m);
   for (auto& kv : rule.w) {
     auto& a = kv.first;
-    if (a[0] * a[0] + a[1] * a[1] + a[2] * a[2] > m * m) throw std::runtime_error("rule node outside the horizon");
+    if (a[0] * a[0] + a[1] * a[1] + a[2] * a[2] > m * m + m) throw std::runtime_error("rule node outside the family");
   }
   auto lin = [&](const std::array<int, 3>& a) { return a[0] + (long)nx * (a[1] + (long)ny * a[2]); };
   std::vector<int> order(offs.size());

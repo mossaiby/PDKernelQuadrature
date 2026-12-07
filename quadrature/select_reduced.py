@@ -5,14 +5,13 @@ three-dimensional peridynamics (supplementary code).
 
 A reduced rule keeps the exactness conditions of derive_rules.py but puts nonzero weights on a
 subset of the family only. The subset is a union of symmetry classes of the cube group, so the
-rule keeps the symmetry of the grid, and its weights are the positive minimum-norm solution of
-the exactness conditions on that subset, computed as for the full rule (family.py: minimum norm,
-or for the LPS rule Q4 the dispersion-optimal weights). There is one subset for each model,
+rule keeps the symmetry of the grid, and its weights are computed on that subset as for the
+full rule (family.py: minimum norm for Q2, dispersion-optimal weights for Q4). There is one subset for each model,
 influence function, degree and horizon ratio m.
 
 Search (backward elimination with a beam): start from the full family; at each step remove one
 class from each of the BEAM best subsets of the previous step, in every possible way, keep the
-subsets that keep nodes in the outermost shell m - 1 < r <= m (so that the rule still spans the
+subsets that keep nodes in the outermost shell m - 1/2 < r < m + 1/2 (so that the rule still spans the
 horizon), whose nodes generate the whole grid (otherwise the rule has zero-energy modes, see
 family.lattice_index), and whose minimum-norm weights are positive, and rank them by the score s below of those
 weights. For every number of active nodes, the KEEP best subsets found are recorded as candidates.

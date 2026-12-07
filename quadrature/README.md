@@ -26,15 +26,17 @@ conditions for the functions ω(r) φ(x), with r = ‖x‖ and the basis
 
 and n = 2 (Q2) or n = 4 (Q4). The influence function is ω = 1 (`const`) or ω = exp(−r²/δ²)
 (`gauss`); each model and influence function has its own weights. The conditions leave weights
-free. For BB, and for LPS Q2, they are fixed by the smallest norm. For LPS Q4 they are
+free. For Q2 they are fixed by the smallest norm. For Q4 they are
 *dispersion-optimal*: every weight is at least 0.1, and the largest ratio of the dispersion error
 to that of the standard scheme over 0 < k ≤ π/δ (longitudinal and transverse waves) is
-minimized, with the error required to vanish where that of the standard scheme does. These LPS
-rules have a smaller dispersion error than the standard scheme at every wavenumber. Q4 integrates the linearized
+minimized, with the error required to vanish where that of the standard scheme does. Q4 integrates the linearized
 force of its model exactly for every quadratic displacement field. In a code that uses the standard
 meshfree scheme, the factor β_ij V_j of a node in a complete horizon is replaced by w_j.
 
-The full node set is every grid node with 0 < r ≤ δ (122, 256, 514 and 924 nodes for m = 3 to 6).
+The full node set is every grid node with 0 < r < δ + Δx/2 (178, 388, 738 and 1188 nodes for
+m = 3 to 6), the same nodes as the family of the standard scheme: the cell of each of them is at
+least partly inside the horizon. Nodes just outside the horizon take part, although the rule
+integrates over the ball of radius δ.
 Each reduced rule has its own subset of symmetry classes, one per model, influence function,
 degree and m, listed in `reduced-sets.json`; the reduced files list the union of the Q2 and Q4
 subsets, and a node outside the subset of a rule has zero weight in that rule. Zero-weight nodes
@@ -86,10 +88,10 @@ R_j = δ^(j+1)/(j+1); for the Gaussian, R_j = δ^(j+1) G_j with G_0 = (√π/2) 
 G_1 = (1 − 1/e)/2 and G_j = ((j − 1) G_(j−2) − 1/e)/2. All rules are invariant under the cube
 group, so `family.py` works with one weight per symmetry class:
 
-- minimum norm (BB Q2, Q4; LPS Q2): the solution of smallest norm over the nodes. None of the
+- minimum norm (Q2 of both models): the solution of smallest norm over the nodes. None of the
   positivity constraints of the optimization in the paper is active, so this is its solution; the
   script stops with an error if a weight comes out non-positive.
-- dispersion-optimal (LPS Q4): the exactness conditions are kept exactly by parametrizing their
+- dispersion-optimal (Q4 of both models): the exactness conditions are kept exactly by parametrizing their
   solutions with a null-space basis; the largest error ratio to the standard scheme is approached
   by p-norms, p = 2, 4, ..., 64, over 315 wavenumbers plus the roots of the standard error, and
   minimized by SLSQP (scipy) with w ≥ 0.1. The dispersion relations, exact frequencies and the
@@ -97,7 +99,7 @@ group, so `family.py` works with one weight per symmetry class:
 
 `select_reduced.py` chooses the reduced subsets. A backward elimination with a beam of 30 removes
 one symmetry class at a time, keeping subsets that still have nodes in the outermost shell
-m − 1 < r ≤ m (so that the rule spans the horizon), whose nodes generate the whole grid (otherwise the
+m − 1/2 < r < m + 1/2 (so that the rule spans the horizon), whose nodes generate the whole grid (otherwise the
 rule has zero-energy modes) and whose minimum-norm weights are positive, ranked by the dispersion
 score s = max over the two waves of max(mean |e| / mean |e_std|, max |e| / max |e_std|). The
 candidates are then tried in order of increasing number of nodes with the weights the rule uses,

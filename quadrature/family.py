@@ -9,9 +9,9 @@ full family. Every rule here is invariant under the 48 symmetries of the cube, s
 one weight per class. Two ways of fixing the weights that the exactness conditions leave free:
 
   minimum_norm(mask)   the solution of smallest norm, sum_i w_i^2 over the nodes (paper, eq.
-                       Optimization); used for BB-PD and for Q2.
+                       Optimization); used for Q2 and Q2-R of both models.
   dispersion_optimal(mask)
-                       used for the LPS rules Q4 and Q4-R. Among the weights that satisfy the
+                       used for Q4 and Q4-R of both models. Among the weights that satisfy the
                        exactness conditions and w_i >= W_MIN, it takes those that minimize
 
                            max over J = L, T and k of  |e_J(k)| / (|e_std,J(k)| + EPS max_k |e_std,J|),
@@ -169,8 +169,10 @@ class Family:
     # ------------------------------------------------------------ weights
 
     def reaches_boundary(self, mask):
-        """True if some class in mask lies in the outermost shell m - 1 < r <= m of the horizon."""
-        return any(sum(c * c for c in self.classes[j]) > (self.m - 1) ** 2 for j in np.flatnonzero(mask))
+        """True if some class in mask lies in the outermost shell m - 1/2 < r < m + 1/2 of the family,
+        the nodes whose cells the boundary of the horizon cuts."""
+        return any(sum(c * c for c in self.classes[j]) > self.m * self.m - self.m
+                   for j in np.flatnonzero(mask))
 
     def connected(self, mask):
         """True if the nodes of the classes in mask generate the whole grid (no zero-energy modes)."""
@@ -256,7 +258,7 @@ class Family:
 
     def weights(self, mask):
         """The class weights this rule uses on the classes in mask."""
-        if self.model == "LPS" and self.n == 4:
+        if self.n == 4:
             return self.dispersion_optimal(mask)
         return self.minimum_norm(mask)
 

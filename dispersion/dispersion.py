@@ -15,7 +15,7 @@ w_i (paper, eqs. DispersionBB, DilatationAmplitude, DispersionLPS; the LPS model
 with J = L (x_J = x) or T (x_J = y). Every integral, q included, uses the rule. Each model and
 influence function uses its own Q2 and Q4 rules from ../quadrature/quadrature-rules.json (BB-PD:
 basis x^a y^b z^c / r^3, LPS: x^a y^b z^c / r^2, both with the influence function built in; the
-weights of LPS Q4 are dispersion-optimal for the Poisson's ratio nu of the LPS material, see
+weights of Q4 are dispersion-optimal, for LPS for the Poisson's ratio nu of the material, see
 ../quadrature/family.py). The exact
 frequency uses the same formulas with the integrals evaluated by Gauss-Legendre quadrature in
 spherical coordinates. The micromodulus is calibrated so that BB-PD reproduces the dilatational

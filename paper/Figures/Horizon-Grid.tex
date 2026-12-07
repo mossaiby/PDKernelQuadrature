@@ -1,6 +1,7 @@
 % Horizon of a source node on the uniform grid (2D section). Nodes sit at cell centres; grid
-% lines are cell boundaries. Family: nodes with xi <= delta. Shading: beta = 1 (xi <= delta - dx/2)
-% and 0 < beta < 1 (delta - dx/2 < xi <= delta); nodes outside the family are drawn hollow.
+% lines are cell boundaries. Family: nodes with xi < delta + dx/2 (dashed circle). Shading: beta = 1
+% (xi <= delta - dx/2) and 0 < beta < 1 (delta - dx/2 < xi < delta + dx/2); nodes outside the
+% family are drawn hollow.
 % All labels sit outside the shaded area.
 % Build: pdflatex Horizon-Grid   Include: \includegraphics{Figures/Horizon-Grid}
 \documentclass[tikz,border=2pt]{standalone}
@@ -20,7 +21,7 @@
   \foreach \i in {-4,...,4} {
     \foreach \j in {-4,...,4} {
       \pgfmathsetmacro{\r}{sqrt(\i*\i+\j*\j)}
-      \pgfmathparse{(\r>0 && \r<=\m-0.5) ? 1 : ((\r>\m-0.5 && \r<=\m+0.001) ? 2 : (\r==0 ? 1 : 0))}
+      \pgfmathparse{(\r>0 && \r<=\m-0.5) ? 1 : ((\r>\m-0.5 && \r<\m+0.5-0.001) ? 2 : (\r==0 ? 1 : 0))}
       \ifcase\pgfmathresult\relax
       \or \fill[gray!55] (\i-0.5,\j-0.5) rectangle (\i+0.5,\j+0.5);
       \or \fill[gray!30] (\i-0.5,\j-0.5) rectangle (\i+0.5,\j+0.5);
@@ -35,12 +36,13 @@
   % nodes at cell centres
   \foreach \i in {-4,...,4} {
     \foreach \j in {-4,...,4} {
-      \pgfmathparse{sqrt(\i*\i+\j*\j)<=\m+0.001 ? 1 : 0}
+      \pgfmathparse{sqrt(\i*\i+\j*\j)<\m+0.5-0.001 ? 1 : 0}
       \ifnum\pgfmathresult=1 \fill (\i,\j) circle (1.5pt);
       \else \draw[gray!60!black, line width=0.3pt, fill=white] (\i,\j) circle (1.5pt); \fi
     }
   }
   \draw[line width=0.9pt] (0,0) circle (\m);
+  \draw[line width=0.5pt, dashed] (0,0) circle (\m+0.5);
   \fill[red!80!black] (0,0) circle (3pt);
   \fill (2,2) circle (2.6pt);
   % labels inside the node's own cell, below the node, no background
@@ -57,6 +59,8 @@
   \node[right, font=\small, align=left] at (4.9,0.6) {%
     \tikz\filldraw[fill=gray!55, draw=gray!70, line width=0.3pt] (0,0) rectangle (0.3,0.3); \ $\beta_{ij} = 1$\\[3pt]
     \tikz\filldraw[fill=gray!30, draw=gray!70, line width=0.3pt] (0,0) rectangle (0.3,0.3); \ $0 < \beta_{ij} < 1$\\[3pt]
-    \tikz\filldraw[fill=white, draw=gray!70, line width=0.3pt] (0,0) rectangle (0.3,0.3); \ $\beta_{ij} = 0$};
+    \tikz\filldraw[fill=white, draw=gray!70, line width=0.3pt] (0,0) rectangle (0.3,0.3); \ $\beta_{ij} = 0$\\[6pt]
+    \tikz\draw[line width=0.9pt] (0,0.15) -- (0.5,0.15); \ $\xi = \delta$\\[3pt]
+    \tikz\draw[line width=0.5pt, dashed] (0,0.15) -- (0.5,0.15); \ $\xi = \delta + \Delta x / 2$};
 \end{tikzpicture}
 \end{document}
