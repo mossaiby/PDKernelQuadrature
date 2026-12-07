@@ -105,8 +105,9 @@ Each step does a half kick and drift (velocity Verlet), then the force:
 
 Every pass only reads the other nodes, so there are no atomics or races in the force loops. A
 node that breaks a bond then marks it broken on the other side (the mirror pass). States only go
-from intact to broken, so the order of these writes does not matter. In a coarse test of
-Example 3, the CPU and GPU engines (double precision) gave identical damage fields.
+from intact to broken, so the order of these writes does not matter. In all the runs of
+Examples 2-4 in `box-results/`, the CPU and GPU engines (double precision) gave the same
+mid-plane damage fields.
 
 Modelling choices (described in the paper):
 
@@ -162,7 +163,7 @@ extension without cancellation and works with displacements, not positions, whic
 precision. Still, round-off grows once cracks branch. In single precision the damage fields
 are not exactly symmetric (up to 0.3-0.5 in damage at single nodes by the end), because the
 summation order differs between mirror nodes. Compared with double precision, the damage at the
-mid-plane differs by more than 0.3 at up to 0.25% of the nodes, except in Example 3 with LPS
+mid-plane differs by more than 0.3 at up to 0.26% of the nodes, except in Example 3 with LPS
 (about 1.2%). In double precision, the damage of Examples 2-4 is exactly
 symmetric. The paper's damage figures therefore use double precision.
 
@@ -183,7 +184,7 @@ all, 2.5 GHz, two NUMA nodes), 105 GiB of memory and an NVIDIA GeForce RTX 3090 
 Ubuntu 22.04 with g++ 11.4 and CUDA 11.5. Their summaries and mid-thickness damage are in
 `box-results/`:
 
-- `gpu-dp/`, `gpu-sp/` (and `cpu/` when finished): the runs of the run-time table, as written
+- `gpu-dp/`, `gpu-sp/` and `cpu/`: the runs of the run-time table, as written
   by `run_timings.sh`. The paper's damage figures are the `standard` and `reduced` slices of
   `gpu-dp/`.
 - `diag/`, `pw/`, `snap/` and the `*.plt`/`*.png` files: diagnostic runs from the investigation

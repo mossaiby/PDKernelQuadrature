@@ -1,0 +1,9 @@
+{
+  "example": 4, "model": "LPS", "scheme": "reduced", "degree": 4, "omega": "gauss", "nu": 0.25,
+  "rule": "../quadrature/nu-0.25/csv/LPS-gauss-Reduced-M4.csv", "rule_active": 74, "family": 256,
+  "nodes": [200, 200, 48], "loading_layers": 4, "dx": 0.0001, "m": 4, "steps": 3500, "dt": 5e-09,
+  "E": 6.5e+10, "rho": 2235, "G0": 204, "c": 1.8351618e+25, "s0": 0.0026253371,
+  "rule_nodes_initial": 1505200, "rule_nodes_final": 1457024, "broken_bonds": 5954660,
+  "engine": "CPU, OpenMP, 30 threads", "precision": "double", "check_all": true, "pair_weights": true,
+  "setup_s": 0.658, "run_s": 2904.019
+}

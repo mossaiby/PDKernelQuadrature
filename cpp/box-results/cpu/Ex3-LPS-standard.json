@@ -1,0 +1,9 @@
+{
+  "example": 3, "model": "LPS", "scheme": "standard", "degree": 4, "omega": "gauss", "nu": 0.25,
+  "rule": "", "rule_active": 0, "family": 122,
+  "nodes": [200, 200, 48], "loading_layers": 3, "dx": 0.0001, "m": 3, "steps": 6500, "dt": 5e-09,
+  "E": 6.5e+10, "rho": 2235, "G0": 204, "c": 5.8000177e+25, "s0": 0.0030314782,
+  "rule_nodes_initial": 0, "rule_nodes_final": 0, "broken_bonds": 2568196,
+  "engine": "CPU, OpenMP, 30 threads", "precision": "double", "check_all": true, "pair_weights": false,
+  "setup_s": 0.395, "run_s": 3848.258
+}
