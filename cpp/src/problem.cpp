@@ -205,8 +205,10 @@ void Problem::build(const Options& o) {
         complete = false;
         continue;
       }
+      // The bond end from the integer offsets, in double precision in every build: the single-
+      // precision copies s_ex, s_ey would move nodes on or near a crack line to the other side.
       for (auto* k : near)
-        if (crosses(px, py, px + s_ex[s], py + s_ey[s], *k)) {
+        if (crosses(px, py, px + s_a[s] * dx, py + s_b[s] * dx, *k)) {
           b = BOND_BROKEN;
           complete = false;
           break;
@@ -271,6 +273,56 @@ void Problem::write_3d(const std::string& path) const {
   for (long i = 0; i < n; ++i)
     if (in_body(i)) std::fprintf(f, "%.10g,%.10g,%.10g,%.6g,%d\n", x(i), y(i), z(i), damage(i), (int)mode[i]);
   std::fclose(f);
+}
+
+// Crack history on the node layer iz = nz / 2 (the mid-thickness plane, or the upper of its two
+// neighbors for an even number of layers).
+void Problem::history_start() {
+  const int iz = nz / 2;
+  hist_fresh.assign((size_t)nx * ny, 0);
+  for (int iy = layers; iy < ny - layers; ++iy)
+    for (int ix = 0; ix < nx; ++ix) {
+      long i = ix + (long)nx * (iy + (long)ny * iz);
+      bool fresh = true;
+      for (int s = 0; s < ns && fresh; ++s) fresh = st[(size_t)i * ns + s] != BOND_BROKEN;
+      hist_fresh[ix + (size_t)nx * iy] = fresh;
+    }
+}
+
+void Problem::history_header(FILE* f) const {
+  std::fprintf(f, "# crack history on the node layer z = %.4f mm: nodes with damage >= %g and no broken bond at the start\n",
+               z((long)nx * ny * (nz / 2)) * 1e3, history_damage);
+  std::fprintf(f, "# cracked: their number; x, y extent [mm]; branch_x [mm]: smallest x from which at least m\n"
+                  "# consecutive columns hold two runs of cracked nodes more than m cells apart (nan: none)\n");
+  std::fprintf(f, "step,t_us,rule_nodes,cracked,x_min,x_max,y_min,y_max,branch_x\n");
+}
+
+void Problem::history_row(FILE* f, long step, long rule_nodes) const {
+  const int iz = nz / 2, m = ex.m;
+  long cracked = 0;
+  double xmin = NAN, xmax = NAN, ymin = NAN, ymax = NAN, branch = NAN;
+  int run_start = -1, streak = 0;
+  for (int ix = 0; ix < nx; ++ix) {
+    int runs = 0, last = -(1 << 20);
+    for (int iy = layers; iy < ny - layers; ++iy) {
+      long i = ix + (long)nx * (iy + (long)ny * iz);
+      if (!hist_fresh[ix + (size_t)nx * iy] || damage(i) < history_damage) continue;
+      ++cracked;
+      double px = x(i) * 1e3, py = y(i) * 1e3;
+      if (!(px >= xmin)) xmin = px;
+      if (!(px <= xmax)) xmax = px;
+      if (!(py >= ymin)) ymin = py;
+      if (!(py <= ymax)) ymax = py;
+      if (iy - last > m) ++runs;
+      last = iy;
+    }
+    if (runs >= 2) {
+      if (streak++ == 0) run_start = ix;
+      if (streak == m && std::isnan(branch)) branch = x((long)run_start) * 1e3;
+    } else streak = 0;
+  }
+  std::fprintf(f, "%ld,%.6g,%ld,%ld,%.6g,%.6g,%.6g,%.6g,%.6g\n", step, step * ex.dt * 1e6, rule_nodes, cracked, xmin,
+               xmax, ymin, ymax, branch);
 }
 
 // Mid-thickness plane: x [mm], y [mm], damage; the format of paper/Figures/data/damage.

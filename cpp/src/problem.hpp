@@ -1,6 +1,7 @@
 // Fracture examples 2-4 of the paper: geometry, material, grid, families and initial state.
 #pragma once
 
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -82,4 +83,13 @@ struct Problem {
   long count_rule() const;
   void write_3d(const std::string& path) const;
   void write_slice(const std::string& path, const std::string& source) const;
+
+  // Crack history on the mid-thickness node layer. A node counts as cracked once its damage
+  // reaches `history_damage` and it had no broken bond at the start (so the pre-cracks do not
+  // count). history_start() records the start; history_row() writes one line of PREFIX-history.csv.
+  double history_damage = 0.4;
+  std::vector<uint8_t> hist_fresh;
+  void history_start();
+  void history_header(FILE* f) const;
+  void history_row(FILE* f, long step, long rule_nodes) const;
 };

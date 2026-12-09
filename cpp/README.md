@@ -36,19 +36,31 @@ Other options:
   MinGW-w64 on Windows: there GCC emits aligned 256-bit AVX stores to a stack that Win64 aligns to
   16 bytes only, and the program crashes intermittently in the setup.
 
+The pre-crack cut is computed in double precision in every build and without fused multiply-adds
+(`src/problem.cpp` is compiled with `-ffp-contract=off`), so the single- and double-precision
+builds, with or without `-march=native`, start with the same nodes in the rule (Example 2:
+565220, Example 3: 1591884, Example 4: 1497280).
+
 ## Running
 
 ```
 ./run_examples.sh                  # all examples on the CPU
 PD_GPU=1 ./run_examples.sh         # Examples 2-4 on the GPU
 PD_EXAMPLES="3" ./run_examples.sh  # one example
+PD_LPS_NU=1/4 ./run_examples.sh    # LPS only at nu = 1/4 (default: 1/4 and 1/3)
 ```
 
-The script writes:
+LPS runs at ν = 1/3 get `-nu13` in their names (`Ex<n>-LPS-nu13-<scheme>`) and use the rules in
+`../quadrature/csv/`; at ν = 1/4 they use `../quadrature/nu-0.25/csv/`. The script writes:
 
 - `results/Ex<n>-<model>-<scheme>.csv`: all nodes, with columns X, Y, Z [m], damage and Type
   (1 = rule, 0 = standard scheme).
 - `results/Ex<n>-<model>-<scheme>.json`: run summary, including the run time.
+- `results/Ex<n>-<model>-<scheme>-history.csv`: every 100 steps (`--history K`), the cracked
+  nodes of the mid-thickness layer (damage at least 0.4, no broken bond at the start), their
+  extent in x and y, and the branching point (the smallest x from which m consecutive columns
+  hold two crack runs more than m cells apart). The extent gives the crack length and speed. Nodes
+  within about δ of a pre-crack start with broken bonds and are not counted.
 - the mid-thickness damage to `../paper/Figures/data/damage/`, read by the figure scripts.
 - the dispersion data to `../paper/Figures/data/dispersion/`.
 

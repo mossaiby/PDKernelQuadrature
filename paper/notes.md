@@ -180,7 +180,11 @@ A9. New title adopted; old title kept as a comment.
 B1. Dispersion values are normalized by c_0 = sqrt(E/rho) (unit 1/m). Done in text, table,
     captions, plot labels.
 B2. g3 exact integral: the authors fix it themselves (TODO stays).
+    Resolved (8a6e118): the integration test was recomputed with the derived weights and the
+    TODO removed. The current integration test (subsec:IntegrationTest) no longer uses g1-g4.
 B3. m = 6 reduced asymmetry: real; the authors work it out (TODO stays).
+    Resolved: all rules are now built from the symmetry classes of the cube (family.py,
+    select_reduced.py), so every reduced rule has the full cubic symmetry; the TODO is gone.
 B4. Type column: 1 = proposed rule, 0 = standard (beta) scheme.
 B5. Ex. 2 pre-crack 50 mm. Ex. 4 pre-cracks 5 mm at 60 deg, 2 mm apart (drawn as a 2 mm
     horizontal gap between the inner tips).

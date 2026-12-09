@@ -31,6 +31,9 @@ target_link_libraries(pdfracture PRIVATE pdrules OpenMP::OpenMP_CXX)
 if(PD_SINGLE)
   target_compile_definitions(pdfracture PRIVATE PD_SINGLE)
 endif()
+# The pre-crack cut tests nodes that lie exactly on a crack line; fused multiply-adds (allowed by
+# -march=native) would round those tests differently and move nodes to the other side.
+set_source_files_properties(src/problem.cpp PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
 
 if(PD_CUDA)
   enable_language(CUDA)

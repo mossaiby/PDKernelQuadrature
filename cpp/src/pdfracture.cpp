@@ -43,6 +43,8 @@ const char* USAGE = R"(usage: pdfracture --example 2|3|4 [options]
   --no-3d            do not write PREFIX.csv
   --slice FILE       also write the mid-thickness damage to FILE
   --snapshots K      write PREFIX-slice-<step>.csv every K steps
+  --history K        write the crack extent and branching point on the mid-thickness layer to
+                     PREFIX-history.csv every K steps (default 100; 0: off)
   --progress K       print progress every K steps (default 500)
   --threads N        OpenMP threads (default: OMP_NUM_THREADS or all cores)
   --gpu [ID]         run on the GPU (build with -DPD_CUDA=ON)
@@ -74,7 +76,7 @@ int main(int argc, char** argv) try {
   std::string out, slice;
   bool write3d = true, gpu = false, verify = false, verify_mixed = false;
   int gpu_id = 0;
-  long snapshots = 0, progress = 500;
+  long snapshots = 0, progress = 500, history = 100;
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
     auto next = [&]() -> const char* {
@@ -94,6 +96,7 @@ int main(int argc, char** argv) try {
     else if (a == "--slice") slice = next();
     else if (a == "--snapshots") snapshots = std::atol(next());
     else if (a == "--progress") progress = std::atol(next());
+    else if (a == "--history") history = std::atol(next());
     else if (a == "--threads") omp_set_num_threads(std::atoi(next()));
     else if (a == "--gpu") {
       gpu = true;
@@ -219,17 +222,28 @@ int main(int argc, char** argv) try {
   double t_run = 0;
   long step = 0;
   const long steps = ex.steps;
+  FILE* hist = nullptr;
+  if (history > 0) {
+    hist = std::fopen((out + "-history.csv").c_str(), "w");
+    if (!hist) throw std::runtime_error("cannot write " + out + "-history.csv");
+    P.history_start();
+    P.history_header(hist);
+    P.history_row(hist, 0, P.count_rule());
+  }
   while (step < steps) {
     long chunk = steps - step;
     if (progress > 0) chunk = std::min(chunk, progress - step % progress);
     if (snapshots > 0) chunk = std::min(chunk, snapshots - step % snapshots);
+    if (history > 0) chunk = std::min(chunk, history - step % history);
     auto t1 = std::chrono::steady_clock::now();
     engine->advance(step, chunk);
     t_run += seconds_since(t1);
     step += chunk;
     bool show = progress > 0 && step % progress == 0, snap = snapshots > 0 && step % snapshots == 0;
-    if (show || snap) {
+    bool hrow = history > 0 && step % history == 0;
+    if (show || snap || hrow) {
       engine->to_host();
+      if (hrow) P.history_row(hist, step, P.count_rule());
       if (show)
         std::printf("step %6ld  t = %.4g us  rule nodes %ld  run time %.1f s\n", step, step * ex.dt * 1e6,
                     P.count_rule(), t_run);
@@ -238,6 +252,7 @@ int main(int argc, char** argv) try {
     }
   }
   engine->to_host();
+  if (hist) std::fclose(hist);
   std::printf("%ld steps in %.2f s (%.4g s per step); %ld nodes still use the rule\n", steps, t_run,
               steps ? t_run / steps : 0.0, P.count_rule());
 
