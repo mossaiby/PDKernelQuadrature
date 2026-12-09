@@ -132,7 +132,7 @@ Modelling choices (described in the paper):
   `--active-only` it tests only its nonzero-weight bonds. A zero-weight bond to a node in the
   standard scheme is still tested by that node; a zero-weight bond between two nodes in the
   rule is not tested until one of them leaves the rule, so it may break late. In Examples 2-4
-  this changed the damage by more than 0.1 at under 0.7% of the mid-plane nodes.
+  this changed the damage by more than 0.1 at under 0.1% of the mid-plane nodes.
 - Example 2: the traction σ is a body force density σ/dx on the outermost cell layer at the top
   and bottom faces (Ha and Bobaru 2010).
 - Examples 3 and 4: the velocity ±v is prescribed in y on fictitious layers of thickness δ (m node
@@ -158,16 +158,17 @@ On the GPU the bond states are stored offset-major, so that a warp reads consecu
 
 GeForce cards have a low double-precision rate: 1/64 of single precision. On an RTX 3090,
 double-precision runs are limited by that rate (about 0.56 TFLOPS), and single precision
-(`-DPD_SINGLE=ON`) runs Examples 2-4 15 to 16 times faster. The solver computes the bond
+(`-DPD_SINGLE=ON`) runs Examples 2-4 15 to 17 times faster. The solver computes the bond
 extension without cancellation and works with displacements, not positions, which suits single
 precision. Still, round-off grows once cracks branch. In single precision the damage fields
-are not exactly symmetric (up to 0.3-0.5 in damage at single nodes by the end), because the
+are not exactly symmetric (up to 0.1-0.9 in damage at single nodes by the end), because the
 summation order differs between mirror nodes. Compared with double precision, the damage at the
-mid-plane differs by more than 0.3 at up to 0.26% of the nodes, except in Example 3 with LPS
-(about 1.2%). In double precision, the damage of Examples 2-4 is exactly
-symmetric. The paper's damage figures therefore use double precision.
+mid-plane differs by more than 0.3 at about 1% of the nodes in Examples 2 and 3 with LPS, and
+at up to 0.55% of the nodes in the other cases. In double precision,
+the damage of Examples 2-4 is exactly symmetric. The paper's damage figures therefore use double
+precision.
 
-Memory on the GPU is about one byte per bond plus about 100 bytes per node: 0.85 GB for
+Memory on the GPU is about one byte per bond plus about 100 bytes per node: 1.1 GB for
 Example 2.
 
 ## Run times of the paper

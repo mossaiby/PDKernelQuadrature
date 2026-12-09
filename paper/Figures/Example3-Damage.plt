@@ -32,7 +32,7 @@ set ylabel "{/:Italic y} [mm]" offset 1.5,0
 set title "LPS, standard"
 plot d."Ex3-OSB-standard.csv" using 1:2:3 with image notitle
 unset ylabel
-set title "LPS, Q4-R"
+set title "LPS, Q4 (no subset passed)"
 set colorbox user horizontal origin 0.32,0.03 size 0.40,0.02
 set cbtics 0,0.5,1
 set label 1 "damage" at screen 0.31,0.04 right
