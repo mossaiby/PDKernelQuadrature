@@ -1,6 +1,6 @@
 # Dispersion error for one horizon ratio m and one influence function: BB-PD (top two rows)
 # and LPS (bottom two rows), longitudinal and transverse waves, full (left) and reduced (right)
-# rules. The LPS panels show nu = 1/3 (data/dispersion/) and, in lighter shades, nu = 1/4
+# rules, standard scheme and Q4 only (the Q2 errors are in the paper's summary table). The LPS panels show nu = 1/3 (data/dispersion/) and, in lighter shades, nu = 1/4
 # (data/dispersion/nu-0.25/, from dispersion.py --nu 1/4). Data from dispersion/dispersion.py.
 # Run from paper/Figures:
 #   gnuplot -e "m=3" Dispersion.plt                          (Gaussian influence function, PDF)
@@ -45,17 +45,14 @@ do for [model in "BB LPS"] {
       if (wave eq "L" && sn eq "Full") { set key left top } else { unset key }
       if (model eq "BB") {
         plot f(model, sn) using 1:(y(c0, ce))   title "standard"      w l lt 1 dt (10,5,2.5,5) lw 2 lc "black",\
-             f(model, sn) using 1:(y(c0+1, ce)) title "Q2 (degree 2)" w l lt 1 dt (7,5) lw 2 lc "blue",\
              f(model, sn) using 1:(y(c0+2, ce)) title "Q4 (degree 4)" w l lt 1 dt 1 lw 2 lc "red"
       } else {
         # The two key entries name the shades; the curves themselves have no title.
         plot NaN title "{/:Italic ν} = 1/3" w l lt 1 dt 1 lw 2 lc "gray30",\
              NaN title "{/:Italic ν} = 1/4" w l lt 1 dt 1 lw 2 lc "gray75",\
              f4(sn) using 1:(y(c0, ce))   notitle w l lt 1 dt (10,5,2.5,5) lw 2 lc "gray65",\
-             f4(sn) using 1:(y(c0+1, ce)) notitle w l lt 1 dt (7,5) lw 2 lc "#99b3ff",\
              f4(sn) using 1:(y(c0+2, ce)) notitle w l lt 1 dt 1 lw 2 lc "#ff9999",\
              f(model, sn) using 1:(y(c0, ce))   notitle w l lt 1 dt (10,5,2.5,5) lw 2 lc "black",\
-             f(model, sn) using 1:(y(c0+1, ce)) notitle w l lt 1 dt (7,5) lw 2 lc "blue",\
              f(model, sn) using 1:(y(c0+2, ce)) notitle w l lt 1 dt 1 lw 2 lc "red"
       }
     }
