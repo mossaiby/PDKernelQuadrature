@@ -86,7 +86,7 @@ build/pdfracture --example 3 --model LPS --scheme reduced --m 4 --dx 0.15e-3 --v
 ## Implementation
 
 The grid is uniform, so every family is the same set of offsets: a *stencil* of the
-`0 < a² + b² + c² ≤ m²` integer offsets. The stencil stores, for each offset:
+`0 < a² + b² + c² ≤ m² + m` integer offsets, that is, 0 < r < δ + Δx/2. The stencil stores, for each offset:
 
 - the bond vector and its length,
 - the influence function,
