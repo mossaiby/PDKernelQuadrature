@@ -94,6 +94,7 @@ class Family:
         X = np.array(nodes, dtype=float)
         r = np.sqrt((X ** 2).sum(1))
         om = dr.influence(r, m, omega)
+        self.X_grid, self.om_grid = X, om
         B = [b for b in dr.basis(n, p) if all(e % 2 == 0 for e in b)]
         self.A = self.by_class(np.array([om * X[:, 0] ** a * X[:, 1] ** b * X[:, 2] ** c / r ** p
                                          for a, b, c in B]))
@@ -272,6 +273,18 @@ class Family:
             e, es = np.abs(e), np.abs(es)
             out = max(out, e.mean() / es.mean(), e.max() / es.max())
         return out
+
+    def grid_stiffness_ratio(self, w, n=33):
+        """min over the Brillouin zone of lambda_min(K_rule(k)) / lambda_min(K_std(k)) (soft_modes.py)."""
+        import soft_modes as sm
+        if not hasattr(self, "_soft"):
+            k = sm.wedge(n)
+            Xs, beta = sm.standard(self.m)
+            oms = dr.influence(np.sqrt((Xs ** 2).sum(1)), self.m, self.omega)
+            self._soft = (k, sm.lam_min(self.model, Xs, beta, oms, k, self.nu))
+        k, ls = self._soft
+        wn = np.asarray(w, dtype=float)[self.node_class]
+        return float(np.min(sm.lam_min(self.model, self.X_grid, wn, self.om_grid, k, self.nu) / ls))
 
     def below_standard(self, w):
         """True if |e_J(k)| < |e_std,J(k)| for both waves at every wavenumber of dispersion.py."""

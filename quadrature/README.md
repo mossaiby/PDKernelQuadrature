@@ -72,6 +72,7 @@ python ../dispersion/dispersion.py --nu 0.3    # optional: dispersion errors of 
 | `select_reduced.py` | selects the reduced subsets and writes `reduced-sets.json` (Python 3 with numpy and scipy) |
 | `derive_rules.py` | derives all rules and writes the CSV, JSON, Markdown and LaTeX files above (Python 3 with numpy and scipy) |
 | `family.py` | shared code of the two scripts: exactness conditions, minimum-norm and dispersion-optimal weights, dispersion measures |
+| `soft_modes.py`, `soft-modes.txt`, `soft-modes.csv` | grid-scale stiffness of every rule relative to the standard scheme (soft-mode check), as a table and as CSV |
 | `check_rules.py` | checks every rule (Python 3, standard library only): node sets, cube symmetry, positivity, connectivity of the active nodes, exactness |
 | `source/Coeffs_3D_github.nb` | Mathematica notebook of the authors with an earlier version of the rules (basis divided by r², degree 0 and 2, no influence function) |
 | `source/notebook-weights.json` | the nodes and weights of that notebook, extracted as they are (historical; the node sets are the ones used here) |
@@ -104,14 +105,27 @@ rule has zero-energy modes) and whose minimum-norm weights are positive, ranked 
 score s = max over the two waves of max(mean |e| / mean |e_std|, max |e| / max |e_std|). The
 candidates are then tried in order of increasing number of nodes with the weights the rule uses,
 and the first one with s ≤ 0.5 is selected; for Q4 its dispersion errors must also be below those
-of the standard scheme at every wavenumber of `dispersion.py`. If no subset passes, the reduced
-rule is the full one.
+of the standard scheme at every wavenumber of `dispersion.py`. Every rule must also be free of soft
+modes at the scale of the grid: the smallest eigenvalue of its stiffness symbol, over the whole
+Brillouin zone |k_x|, |k_y|, |k_z| ≤ π/Δx, must be at least 0.25 times that of the standard scheme
+(`soft_modes.py`). This condition changed one subset, BB-PD with ω = 1 and m = 5, Q4-R: 104 nodes
+instead of 80, whose ratio was 0.08. If no subset passes, the reduced rule is the full one.
+
+`soft_modes.py` evaluates this ratio for every rule and writes `soft-modes.txt` (a table) and
+`soft-modes.csv` (columns `model, nu, influence, rule, m, active_nodes, min_ratio`, the wave
+vector of the minimum in units of π/Δx, and the minimum over |k| ≤ π/δ).
+
+The dispersion-optimal Q4 weights of the full rules with m ≥ 4 are not unique: the optimum is
+flat, and a rerun of `derive_rules.py` can return different weights with practically the same
+(very small) dispersion errors. The files here are the ones the paper uses; after the soft-mode
+condition was added, only the rule above was replaced.
 
 ```
 python select_reduced.py   # select the reduced subsets, write reduced-sets.json (slow: tens of minutes)
 python derive_rules.py     # derive, write csv/, quadrature-rules.json, weights-tables.md and .tex
 pdflatex weights-tables    # build the PDF (run twice for the table references)
 python check_rules.py      # check the written rules (no numpy needed)
+python soft_modes.py > soft-modes.txt   # grid-scale stiffness of every rule, also soft-modes.csv
 ```
 
 ## Precision and checks

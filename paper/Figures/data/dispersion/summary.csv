@@ -9,8 +9,8 @@ BB,const,reduced,4,L,14.7407,12.0669,0.496379
 BB,const,reduced,4,T,9.55067,14.2283,0.888217
 BB,const,full,5,L,13.3035,44.2767,6.60176e-05
 BB,const,full,5,T,8.86088,33.6401,3.13245e-05
-BB,const,reduced,5,L,13.3035,44.2767,1.05516
-BB,const,reduced,5,T,8.86088,33.6401,1.05521
+BB,const,reduced,5,L,13.3035,44.2767,0.525823
+BB,const,reduced,5,T,8.86088,33.6401,0.326342
 BB,const,full,6,L,6.79853,89.8591,0.000159157
 BB,const,full,6,T,2.85542,58.2462,0.00014728
 BB,const,reduced,6,L,6.79853,89.8591,0.0743174
