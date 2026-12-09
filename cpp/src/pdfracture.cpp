@@ -51,8 +51,11 @@ const char* USAGE = R"(usage: pdfracture --example 2|3|4 [options]
   --pair-weights     weight each end's force state of a bond with the weight of its own node
                      (energy-consistent at the boundary between rule and standard nodes)
   --dx H --m M --steps N --dt T   override the example (SI units), e.g. for a quick test
-  --verify           check instead of running: force density of a quadratic displacement field
-                     against the Navier operator, at the nodes with a complete horizon
+  --verify           check instead of running: force density of an affine field (patch test,
+                     exact force zero) and of a quadratic field (Navier operator), at the nodes
+                     with a complete horizon
+  --verify-mixed     as --verify, with the first quarter of the box (in x) in the standard
+                     scheme, to test the boundary between rule and standard nodes
 )";
 
 double parse_fraction(const char* s) {
@@ -69,7 +72,7 @@ double seconds_since(std::chrono::steady_clock::time_point t) {
 int main(int argc, char** argv) try {
   Options o;
   std::string out, slice;
-  bool write3d = true, gpu = false, verify = false;
+  bool write3d = true, gpu = false, verify = false, verify_mixed = false;
   int gpu_id = 0;
   long snapshots = 0, progress = 500;
   for (int i = 1; i < argc; ++i) {
@@ -98,6 +101,7 @@ int main(int argc, char** argv) try {
     } else if (a == "--active-only") o.check_all = false;
     else if (a == "--pair-weights") o.pair_weights = true;
     else if (a == "--verify") verify = true;
+    else if (a == "--verify-mixed") verify = verify_mixed = true;
     else if (a == "--dx") o.dx = std::atof(next());
     else if (a == "--m") o.m = std::atoi(next());
     else if (a == "--steps") o.steps = std::atol(next());
@@ -136,45 +140,74 @@ int main(int argc, char** argv) try {
     return make_omp_engine(c);
   };
   if (verify) {
-    // Quadratic displacement u_x = eps (x^2 + y^2), u_y = u_z = 0 about the center of the box,
-    // no breaking, one step with dt = 0: the force density equals the Navier operator
-    // f_x = 2 eps (lambda + mu) + 4 eps mu, f_y = f_z = 0, if the integrals are exact.
-    const double eps = 1e-5, xc = 0.5 * (ex.x0 + ex.x1), yc = 0.5 * (ex.y0 + ex.y1);
-    for (long i = 0; i < P.n; ++i) P.ux[i] = real(eps * ((P.x(i) - xc) * (P.x(i) - xc) + (P.y(i) - yc) * (P.y(i) - yc)));
+    // No breaking, one step with dt = 0, so the acceleration is the force density / rho. Two fields
+    // about the center of the box:
+    //   patch test  u = eps <x + 2 y, y - z, 3 z - x>   (affine): f = 0 exactly; any force is a
+    //               ghost force, reported relative to E eps / delta
+    //   quadratic   u_x = eps' (x^2 + y^2), u_y = u_z = 0, eps' = 1e-5 1/m: f_x = (2 (lambda + mu) + 4 mu) eps'
+    // With --verify-mixed, the nodes with a complete horizon and x below the first quarter of the
+    // box use the standard scheme, so that the rule and the standard scheme meet inside the body.
+    const double eps = 1e-5, delta = ex.m * ex.dx;
+    const double xc = 0.5 * (ex.x0 + ex.x1), yc = 0.5 * (ex.y0 + ex.y1), zc = 0.5 * (ex.z0 + ex.z1);
     C.dt = 0, C.s0 = real(1e30), C.load_kind = 0;
+    if (verify_mixed && o.scheme != "standard") {
+      const double xb = ex.x0 + 0.25 * (ex.x1 - ex.x0);
+      for (long i = 0; i < P.n; ++i)
+        if (P.x(i) < xb) P.mode[i] = P.mode_next[i] = MODE_STANDARD;
+    }
     // Checked nodes: complete horizon, and (LPS, whose force also uses the dilatation of the
     // neighbors) neighbors with complete horizons, so that no surface effect enters.
-    std::vector<uint8_t> complete(P.n), checked(P.n);
+    std::vector<uint8_t> complete(P.n), checked(P.n), group(P.n);
     for (long i = 0; i < P.n; ++i) {
       complete[i] = 1;
       for (int s = 0; s < P.ns; ++s) complete[i] &= P.st[(size_t)i * P.ns + s] == BOND_INTACT;
     }
+    // Groups: 0 standard, 1 rule, 2 standard with a rule neighbor, 3 rule with a standard neighbor,
+    // 4 the other nodes of the body (near a surface or a pre-crack; the surface effect, for scale).
     for (long i = 0; i < P.n; ++i) {
       checked[i] = complete[i];
       if (o.model == "LPS" && checked[i])
         for (int s = 0; s < P.ns; ++s) checked[i] &= complete[i + P.s_lin[s]];
+      if (!checked[i]) {
+        group[i] = 4;
+        continue;
+      }
+      bool mixed = false;
+      for (int s = 0; s < P.ns; ++s) mixed |= P.mode[i + P.s_lin[s]] != P.mode[i];
+      group[i] = (P.mode[i] == MODE_RULE) + 2 * mixed;
     }
-    auto eng = make_engine(C);
-    eng->advance(0, 1);
-    eng->to_host();
     const double lambda = o.E * o.nu / ((1 + o.nu) * (1 - 2 * o.nu)), mu = o.E / (2 * (1 + o.nu));
-    const double fx = 2 * eps * (lambda + mu) + 4 * eps * mu;
-    double err[2] = {0, 0}, mean[2] = {0, 0}, side = 0;
-    long cnt[2] = {0, 0};
-    for (long i = 0; i < P.n; ++i) {
-      if (!checked[i]) continue;
-      int k = P.mode[i] == MODE_RULE;
-      double e = std::fabs(P.ax[i] * o.rho - fx) / fx;
-      err[k] = std::max(err[k], e), mean[k] += e, ++cnt[k];
-      side = std::max(side, std::max(std::fabs(P.ay[i] * o.rho), std::fabs(P.az[i] * o.rho)) / fx);
+    const char* names[5] = {"standard scheme", "rule", "standard, at rule", "rule, at standard", "near surfaces"};
+    for (int field = 0; field < 2; ++field) {
+      for (long i = 0; i < P.n; ++i) {
+        double x = P.x(i) - xc, y = P.y(i) - yc, z = P.z(i) - zc;
+        if (field == 0)
+          P.ux[i] = real(eps * (x + 2 * y)), P.uy[i] = real(eps * (y - z)), P.uz[i] = real(eps * (3 * z - x));
+        else
+          P.ux[i] = real(eps * (x * x + y * y)), P.uy[i] = P.uz[i] = 0;
+      }
+      auto eng = make_engine(C);
+      eng->advance(0, 1);
+      eng->to_host();
+      const double fx = field == 0 ? 0 : (2 * (lambda + mu) + 4 * mu) * eps;
+      const double scale = field == 0 ? o.E * eps / delta : fx;
+      double err[5] = {0, 0, 0, 0, 0}, mean[5] = {0, 0, 0, 0, 0};
+      long cnt[5] = {0, 0, 0, 0, 0};
+      for (long i = 0; i < P.n; ++i) {
+        if (!P.in_body(i) || (field == 1 && !checked[i])) continue;
+        double gx = P.ax[i] * o.rho - fx, gy = P.ay[i] * o.rho, gz = P.az[i] * o.rho;
+        double e = std::sqrt(gx * gx + gy * gy + gz * gz) / scale;
+        int k = group[i];
+        err[k] = std::max(err[k], e), mean[k] += e, ++cnt[k];
+      }
+      if (field == 0)
+        std::printf("verify, patch test: u = eps <x + 2y, y - z, 3z - x>, exact f = 0; |f| / (E eps / delta)\n");
+      else
+        std::printf("verify, quadratic: u_x = eps (x^2 + y^2) [eps in 1/m]; exact f_x = %.6g N/m^3; |f - f_exact| / f_x\n", fx);
+      for (int k = 0; k < 5; ++k)
+        if (cnt[k])
+          std::printf("  %-18s %8ld nodes: max %.3e, mean %.3e\n", names[k], cnt[k], err[k], mean[k] / cnt[k]);
     }
-    std::printf("verify: u_x = eps (x^2 + y^2); exact f_x = %.6g N/m^3\n", fx);
-    const char* names[2] = {"standard scheme", "rule"};
-    for (int k = 0; k < 2; ++k)
-      if (cnt[k])
-        std::printf("  %-16s %8ld nodes away from surfaces: relative error of f_x max %.3e, mean %.3e\n", names[k], cnt[k],
-                    err[k], mean[k] / cnt[k]);
-    std::printf("  max |f_y|, |f_z| / f_x: %.3e\n", side);
     return 0;
   }
   std::unique_ptr<Engine> engine = make_engine(C);

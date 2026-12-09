@@ -74,6 +74,7 @@ python ../dispersion/dispersion.py --nu 0.3    # optional: dispersion errors of 
 | `family.py` | shared code of the two scripts: exactness conditions, minimum-norm and dispersion-optimal weights, dispersion measures |
 | `soft_modes.py`, `soft-modes.txt`, `soft-modes.csv` | grid-scale stiffness of every rule relative to the standard scheme (soft-mode check), as a table and as CSV |
 | `sensitivity.py`, `sensitivity.txt`, `sensitivity.csv` | sensitivity of the full Q4, Q4-R and Q2-R rules to the weight bound w_min and the selection bound on s, as a table and as CSV |
+| `cartesian.py`, `cartesian.txt`, `cartesian.csv` | Q4 with the Cartesian basis x^a y^b z^c (no division by r^p) and the same dispersion optimization, compared with the kernel-adapted Q4 |
 | `check_rules.py` | checks every rule (Python 3, standard library only): node sets, cube symmetry, positivity, connectivity of the active nodes, exactness |
 | `source/Coeffs_3D_github.nb` | Mathematica notebook of the authors with an earlier version of the rules (basis divided by r², degree 0 and 2, no influence function) |
 | `source/notebook-weights.json` | the nodes and weights of that notebook, extracted as they are (historical; the node sets are the ones used here) |
@@ -96,21 +97,27 @@ group, so `family.py` works with one weight per symmetry class:
 - dispersion-optimal (Q4 of both models): the exactness conditions are kept exactly by parametrizing their
   solutions with a null-space basis; the largest error ratio to the standard scheme is approached
   by p-norms, p = 2, 4, ..., 64, over 315 wavenumbers plus the roots of the standard error, and
-  minimized by SLSQP (scipy) with w ≥ 0.1. The dispersion relations, exact frequencies and the
-  standard scheme are those of `../dispersion/dispersion.py`.
+  minimized by SLSQP (scipy) with w ≥ 0.1. The ratio covers seven plane waves: longitudinal and
+  transverse along [100], [110] and [111], with the two transverse polarizations [001] and [1-10]
+  along [110] (`family.waves()`, `../dispersion/off_axis.py`). The rule error is required to vanish
+  where the standard error does; if this cannot be met with w ≥ 0.1, the condition is dropped. The
+  dispersion relations, exact frequencies and the standard scheme are those of
+  `../dispersion/dispersion.py`. Setting `family.DIRECTIONS = ("100",)` fits the grid axis only,
+  as earlier versions did; those rules were much less accurate along the diagonals.
 
 `select_reduced.py` chooses the reduced subsets. A backward elimination with a beam of 30 removes
 one symmetry class at a time, keeping subsets that still have nodes in the outermost shell
 m − 1/2 < r < m + 1/2 (so that the rule spans the horizon), whose nodes generate the whole grid (otherwise the
 rule has zero-energy modes) and whose minimum-norm weights are positive, ranked by the dispersion
-score s = max over the two waves of max(mean |e| / mean |e_std|, max |e| / max |e_std|). The
+score s = max over the seven waves of max(mean |e| / mean |e_std|, max |e| / max |e_std|). The
 candidates are then tried in order of increasing number of nodes with the weights the rule uses,
 and the first one with s ≤ 0.5 is selected; for Q4 its dispersion errors must also be below those
-of the standard scheme at every wavenumber of `dispersion.py`. Every rule must also be free of soft
+of the standard scheme at every wavenumber of `dispersion.py`, for all seven waves. Every rule must also be free of soft
 modes at the scale of the grid: the smallest eigenvalue of its stiffness symbol, over the whole
 Brillouin zone |k_x|, |k_y|, |k_z| ≤ π/Δx, must be at least 0.25 times that of the standard scheme
-(`soft_modes.py`). This condition changed one subset, BB-PD with ω = 1 and m = 5, Q4-R: 104 nodes
-instead of 80, whose ratio was 0.08. If no subset passes, the reduced rule is the full one.
+(`soft_modes.py`). In the first version of the rules, fitted along [100] only, this condition
+changed one subset, BB-PD with ω = 1 and m = 5, Q4-R: 104 nodes instead of 80, whose ratio was
+0.08. If no subset passes, the reduced rule is the full one.
 
 `soft_modes.py` evaluates this ratio for every rule and writes `soft-modes.txt` (a table) and
 `soft-modes.csv` (columns `model, nu, influence, rule, m, active_nodes, min_ratio`, the wave
@@ -118,16 +125,17 @@ vector of the minimum in units of π/Δx, and the minimum over |k| ≤ π/δ).
 
 The dispersion-optimal Q4 weights of the full rules with m ≥ 4 are not unique: the optimum is
 flat, and a rerun of `derive_rules.py` can return different weights with practically the same
-(very small) dispersion errors. The files here are the ones the paper uses; after the soft-mode
-condition was added, only the rule above was replaced.
+(very small) dispersion errors. The files here are the ones the paper uses.
 
 `sensitivity.py` repeats the construction for every model, influence function and m (LPS with
 ν = 1/3) with w_min ∈ {0, 0.05, 0.1, 0.2} and the bound on s ∈ {0.4, 0.5, 0.6}, and writes
 `sensitivity.txt` (a table) and `sensitivity.csv` (columns `model, influence, m, rule, w_min, tau,
-active_nodes`, the mean L and T errors relative to the standard scheme, whether the rule is below
+active_nodes`, the mean L and T errors along [100] and the worst mean error of the seven waves,
+all relative to the standard scheme, whether the rule is below
 the standard scheme at every wavenumber, and the soft-mode ratio). Q2-R does not use w_min (empty
-column). At w_min = 0.1 and 0.5 it reproduces the node counts of `reduced-sets.json`. Q4-R does not
-depend on w_min; the bound on s changes its subset in 6 of the 16 cases.
+column). At w_min = 0.1 and 0.5 it reproduces the node counts of `reduced-sets.json`. With the
+bound 0.5, the Q4-R subset changes with w_min in 3 of the 16 cases; raising the bound to 0.6
+changes it in 3 cases, and lowering it to 0.4 changes none. Q2-R changes in 5 cases, all LPS.
 
 ```
 python select_reduced.py   # select the reduced subsets, write reduced-sets.json (slow: tens of minutes)
@@ -135,6 +143,7 @@ python derive_rules.py     # derive, write csv/, quadrature-rules.json, weights-
 pdflatex weights-tables    # build the PDF (run twice for the table references)
 python check_rules.py      # check the written rules (no numpy needed)
 python soft_modes.py > soft-modes.txt   # grid-scale stiffness of every rule, also soft-modes.csv
+python cartesian.py 4 > cartesian.txt      # Cartesian-basis Q4 against the kernel-adapted Q4, also cartesian.csv
 python sensitivity.py 4 > sensitivity.txt  # sensitivity to w_min and the bound on s, 4 workers, also sensitivity.csv (slow)
 ```
 

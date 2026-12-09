@@ -70,7 +70,9 @@ paper/
 quadrature/               supplementary data: points and weights of the Q2 and Q4 rules of BB and
                           LPS, both influence functions, full and reduced, m = 3..6 (PDF and Markdown tables, CSV, JSON), the Python
                           code that derives them and a check script; see its README
-dispersion/               dispersion.py, the Python code of Example 1 (dispersion errors)
+dispersion/               dispersion.py, the Python code of Example 1 (dispersion errors);
+                          off_axis.py (waves along [110] and [111]) and calibrated.py (standard
+                          scheme of BB-PD with the micromodulus calibrated on the discrete family)
 cpp/                      C++/OpenMP code of all four examples, with an optional CUDA engine;
                           run_examples.sh reproduces the results, run_timings.sh the run-time
                           table; box-results/ holds the summaries and mid-thickness damage of the
@@ -113,6 +115,13 @@ the grid spacing is delta/m. `summary.csv` holds the mean |error| over 0 < k <= 
 summary table of Example 1). To regenerate them: `python dispersion/dispersion.py` (needs numpy),
 and `python dispersion/dispersion.py --nu 1/4` for the LPS files in `nu-0.25/`, which the
 dispersion plots also read.
+
+`data/dispersion/off-axis.csv` (from `python off_axis.py > off-axis.txt` in `dispersion/`) holds,
+for waves along [100], [110] and [111] (L, and T polarized along [010]; [001] and [1-10]; [1-10]),
+the mean |error| of every rule, its ratio to the standard scheme and the share of wavenumbers at
+which it exceeds the standard error. `data/dispersion/calibrated.csv` (from `python calibrated.py`)
+holds the mean |error| along [100] of the standard scheme of BB-PD with the continuum micromodulus
+and with the micromodulus calibrated on the discrete family (c_cal / c is given).
 
 Damage files (`data/damage/Ex<n>-<BB|OSB>-<standard|reduced>.csv`; OSB is LPS) hold x [mm],
 y [mm] and the damage on the mid-thickness plane; the first line names the source run. They are

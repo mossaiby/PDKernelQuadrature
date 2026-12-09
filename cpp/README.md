@@ -32,7 +32,9 @@ Other options:
 
 - `-DPD_SINGLE=ON`: single-precision fracture solver (see GPU below). Build it in a separate
   folder, e.g. `cmake -S . -B build-sp -DPD_CUDA=ON -DPD_SINGLE=ON`.
-- `-DPD_NATIVE=OFF`: no `-march=native`, for a binary that runs on another CPU.
+- `-DPD_NATIVE=OFF`: no `-march=native`, for a binary that runs on another CPU. Also needed with
+  MinGW-w64 on Windows: there GCC emits aligned 256-bit AVX stores to a stack that Win64 aligns to
+  16 bytes only, and the program crashes intermittently in the setup.
 
 ## Running
 
@@ -77,11 +79,23 @@ breaking test of the paper's run-time table. The rules are read from `../quadrat
 `--verify` imposes the quadratic field u_x = ε(x² + y²) instead of running. It compares the
 force density with the Navier operator at the nodes away from surfaces (for LPS, nodes whose
 neighbours also have complete horizons). Q4 and Q4-R must reproduce it up to the linearization
-error (about 2×10⁻⁷), for every m and both models; the standard scheme is off by 0.4% to 10%.
+error (about 2×10⁻⁷), for every m and both models; in the runs of `run_verify.sh`, the standard
+scheme is off by 0.02% to 1.8%.
 
 ```
 build/pdfracture --example 3 --model LPS --scheme reduced --m 4 --dx 0.15e-3 --verify
 ```
+
+`--verify` also runs a patch test, the affine field u = ε⟨x + 2y, y − z, 3z − x⟩, whose exact force
+density is zero; it reports |f| / (Eε/δ). Nodes are grouped into the standard scheme, the rule,
+and those with a neighbour in the other scheme; the nodes near surfaces and pre-cracks give the
+surface effect for scale. `--verify-mixed` puts the first quarter of the box (in x) in the standard
+scheme, so that the two schemes meet inside the body. `run_verify.sh` runs it for both models,
+m = 3 to 6, with and without `--pair-weights`, and writes `verify.txt`. Away from that
+boundary, both fields are reproduced as above. At the boundary, the weights of node i give no
+ghost force for BB-PD (they are symmetric for each node) and up to 0.11 Eε/δ for LPS, whose force
+state depends on q of the neighbour; pair weights give up to 0.79 Eε/δ (BB-PD) and 0.25 Eε/δ (LPS).
+The surface effect at free faces is up to 8.7 Eε/δ (BB-PD) and 19 Eε/δ (LPS).
 
 ## Implementation
 

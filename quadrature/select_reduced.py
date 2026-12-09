@@ -16,7 +16,8 @@ horizon), whose nodes generate the whole grid (otherwise the rule has zero-energ
 family.lattice_index), and whose minimum-norm weights are positive, and rank them by the score s below of those
 weights. For every number of active nodes, the KEEP best subsets found are recorded as candidates.
 
-Score: for both waves J = L, T of the model's dispersion relations (paper, Section 4; the same
+Score: for the seven waves J along [100], [110] and [111] (family.waves(): L and T along each, two T
+along [110]) of the model's dispersion relations (paper, Section 4; the same
 formulas as ../dispersion/dispersion.py; the search samples family.NK_FIT wavenumbers in
 0 < k <= pi / delta, the final check those of dispersion.py),
 
@@ -26,12 +27,13 @@ where e_R and e_std are the dispersion errors of the reduced rule and of the sta
 The candidates are then tried in order of increasing number of nodes, with the weights the rule
 actually uses, and the first one that passes is selected. A subset passes if s <= TAU and, for Q4,
 if its dispersion errors are below those of the standard scheme at every wavenumber of
-../dispersion/dispersion.py, for both waves, and if the rule has no soft modes at the scale of the
+../dispersion/dispersion.py, for all seven waves, and if the rule has no soft modes at the scale of the
 grid: the smallest eigenvalue of its stiffness symbol, over the whole Brillouin zone, must be at
 least SOFT_MIN times that of the standard scheme (soft_modes.py). If no candidate passes, the full
 family is kept.
 
 Usage (needs numpy and scipy):  python select_reduced.py [--nu NU]
+(PDKQ_WORKERS sets the number of worker processes, default min(8, number of CPUs))
 writes reduced-sets.json next to this script. Then run derive_rules.py, which reads that file.
 nu is the Poisson's ratio of the LPS material (default 1/3; a fraction such as 1/4 or a decimal),
 which enters the LPS dispersion relation and so the selection of the LPS subsets. For another
@@ -115,7 +117,8 @@ def main(nu=dp.NU_LPS):
             for n in dr.DEGREES for m in dr.M_VALUES]
     sets = {}
     print("weight set         family  active  classes  score", flush=True)
-    with ProcessPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+    workers = int(os.environ.get("PDKQ_WORKERS", min(8, os.cpu_count() or 1)))
+    with ProcessPoolExecutor(max_workers=workers) as pool:
         for (model, omega, n, m, _), N, nn, mask, classes, s, note in pool.map(select, jobs):
             name = f"{model}-{omega}-Q{n}-M{m}"
             sets[name] = dict(model=model, omega=omega, degree=n, m=m, nodes=nn, score=round(float(s), 4),

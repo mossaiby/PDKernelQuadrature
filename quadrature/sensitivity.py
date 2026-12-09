@@ -7,8 +7,9 @@ For every model, influence function and m (LPS with nu = 1/3), this script
     beam search is run once, and the candidates are tried in order of increasing size.
 
 The paper uses w_min = 0.1 and tau = 0.5. Reported for each rule: number of active nodes, mean
-dispersion error relative to the standard scheme for L and T waves (mean |e| / mean |e_std| over
-the wavenumbers of dispersion.py), whether the error is below that of the standard scheme at
+dispersion error relative to the standard scheme (mean |e| / mean |e_std| over the wavenumbers of
+dispersion.py) for the L and T waves along [100] and the worst of the seven waves of family.waves(),
+whether the error is below that of the standard scheme at
 every wavenumber, and the grid-scale stiffness ratio of soft_modes.py.
 
 Usage: python sensitivity.py [workers]       writes sensitivity.csv and prints a table.
@@ -31,7 +32,7 @@ TAUS = (0.4, 0.5, 0.6)
 def measures(F, w):
     e = F.errors(w, F.check)
     rel = [np.abs(ej).mean() / np.abs(sj).mean() for ej, sj in zip(e, F.check["e_std"])]
-    return (int(np.count_nonzero(w[F.node_class])), rel[0], rel[1], bool(F.below_standard(w)),
+    return (int(np.count_nonzero(w[F.node_class])), rel[0], rel[1], max(rel), bool(F.below_standard(w)),
             F.grid_stiffness_ratio(w))
 
 
@@ -52,7 +53,7 @@ def run(job):
 
     for wmin in W_MINS:
         w = weights4(full, wmin)
-        out.append((model, omega, m, "Q4", wmin, "", *(measures(F4, w) if w is not None else (0, np.nan, np.nan, False, np.nan))))
+        out.append((model, omega, m, "Q4", wmin, "", *(measures(F4, w) if w is not None else (0, np.nan, np.nan, np.nan, False, np.nan))))
     cands4 = sr.search(F4)
     cands2 = sr.search(F2)
     for tau in TAUS:
@@ -92,19 +93,19 @@ def main():
     workers = int(sys.argv[1]) if len(sys.argv) > 1 else 4
     jobs = [(model, omega, m) for m in (6, 5, 4, 3) for model in ("BB", "LPS") for omega in ("const", "gauss")]
     rows = []
-    print("model omega m rule  w_min tau  nodes  L/std   T/std  below  soft", flush=True)
+    print("model omega m rule  w_min tau  nodes  L/std   T/std   worst  below  soft", flush=True)
     with ProcessPoolExecutor(max_workers=workers) as pool:
         for res in pool.map(run, jobs):
             for r in res:
                 print(f"{r[0]:5s} {r[1]:5s} {r[2]} {r[3]:5s} {str(r[4]):5s} {str(r[5]):4s} {r[6]:5d}  "
-                      f"{r[7]:6.4f}  {r[8]:6.4f}  {str(r[9]):5s}  {r[10]:.3f}", flush=True)
+                      f"{r[7]:6.4f}  {r[8]:6.4f}  {r[9]:6.4f}  {str(r[10]):5s}  {r[11]:.3f}", flush=True)
             rows.extend(res)
     rows.sort(key=lambda r: (r[0], r[1], r[2], r[3], str(r[4]), str(r[5])))
     with open(os.path.join(HERE, "sensitivity.csv"), "w", newline="\n") as f:
         f.write("model,influence,m,rule,w_min,tau,active_nodes,mean_err_L_rel_std,mean_err_T_rel_std,"
-                "below_std_everywhere,grid_stiffness_ratio\n")
+                "worst_mean_err_rel_std,below_std_everywhere,grid_stiffness_ratio\n")
         for r in rows:
-            f.write(",".join(str(v) for v in r[:7]) + f",{r[7]:.6g},{r[8]:.6g},{r[9]},{r[10]:.4f}\n")
+            f.write(",".join(str(v) for v in r[:7]) + f",{r[7]:.6g},{r[8]:.6g},{r[9]:.6g},{r[10]},{r[11]:.4f}\n")
 
 
 if __name__ == "__main__":

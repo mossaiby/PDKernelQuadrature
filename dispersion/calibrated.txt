@@ -1,0 +1,17 @@
+omega m  c_cal/c  wave  std  std_cal
+const 3   0.9414  L     39.4    9.44
+const 3   0.9414  T       19    9.48
+const 4   0.9740  L     14.7    5.89
+const 4   0.9740  T     9.55    2.83
+const 5   0.9778  L     13.3    4.26
+const 5   0.9778  T     8.86    1.69
+const 6   0.9892  L      6.8    2.06
+const 6   0.9892  T     2.86    2.24
+gauss 3   0.9854  L     12.1     2.7
+gauss 3   0.9854  T     1.93    8.58
+gauss 4   0.9974  L     1.35    1.71
+gauss 4   0.9974  T     1.41    2.65
+gauss 5   0.9941  L     3.11    1.61
+gauss 5   0.9941  T     1.29     1.5
+gauss 6   0.9989  L    0.853   0.849
+gauss 6   0.9989  T     1.04    1.57
