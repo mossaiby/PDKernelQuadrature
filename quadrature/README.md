@@ -73,6 +73,7 @@ python ../dispersion/dispersion.py --nu 0.3    # optional: dispersion errors of 
 | `derive_rules.py` | derives all rules and writes the CSV, JSON, Markdown and LaTeX files above (Python 3 with numpy and scipy) |
 | `family.py` | shared code of the two scripts: exactness conditions, minimum-norm and dispersion-optimal weights, dispersion measures |
 | `soft_modes.py`, `soft-modes.txt`, `soft-modes.csv` | grid-scale stiffness of every rule relative to the standard scheme (soft-mode check), as a table and as CSV |
+| `sensitivity.py`, `sensitivity.txt`, `sensitivity.csv` | sensitivity of the full Q4, Q4-R and Q2-R rules to the weight bound w_min and the selection bound on s, as a table and as CSV |
 | `check_rules.py` | checks every rule (Python 3, standard library only): node sets, cube symmetry, positivity, connectivity of the active nodes, exactness |
 | `source/Coeffs_3D_github.nb` | Mathematica notebook of the authors with an earlier version of the rules (basis divided by r², degree 0 and 2, no influence function) |
 | `source/notebook-weights.json` | the nodes and weights of that notebook, extracted as they are (historical; the node sets are the ones used here) |
@@ -120,12 +121,21 @@ flat, and a rerun of `derive_rules.py` can return different weights with practic
 (very small) dispersion errors. The files here are the ones the paper uses; after the soft-mode
 condition was added, only the rule above was replaced.
 
+`sensitivity.py` repeats the construction for every model, influence function and m (LPS with
+ν = 1/3) with w_min ∈ {0, 0.05, 0.1, 0.2} and the bound on s ∈ {0.4, 0.5, 0.6}, and writes
+`sensitivity.txt` (a table) and `sensitivity.csv` (columns `model, influence, m, rule, w_min, tau,
+active_nodes`, the mean L and T errors relative to the standard scheme, whether the rule is below
+the standard scheme at every wavenumber, and the soft-mode ratio). Q2-R does not use w_min (empty
+column). At w_min = 0.1 and 0.5 it reproduces the node counts of `reduced-sets.json`. Q4-R does not
+depend on w_min; the bound on s changes its subset in 6 of the 16 cases.
+
 ```
 python select_reduced.py   # select the reduced subsets, write reduced-sets.json (slow: tens of minutes)
 python derive_rules.py     # derive, write csv/, quadrature-rules.json, weights-tables.md and .tex
 pdflatex weights-tables    # build the PDF (run twice for the table references)
 python check_rules.py      # check the written rules (no numpy needed)
 python soft_modes.py > soft-modes.txt   # grid-scale stiffness of every rule, also soft-modes.csv
+python sensitivity.py 4 > sensitivity.txt  # sensitivity to w_min and the bound on s, 4 workers, also sensitivity.csv (slow)
 ```
 
 ## Precision and checks
