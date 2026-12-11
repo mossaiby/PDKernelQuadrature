@@ -1,4 +1,4 @@
-\documentclass[3p,10pt,sort&compress]{elsarticle}
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}   % Springer Nature template, Version 3.1 (December 2024)
 
 \usepackage[lcgreekalpha]{stix2}
 \usepackage[scaled=0.95,varqu]{zi4}   % Inconsolata for \texttt, e-mail and URLs
@@ -14,9 +14,19 @@
 \usepackage{graphicx}
 \usepackage{epstopdf}
 % \usepackage{soul}          % revisions: mark changed text with \hl{...}
-\usepackage[hidelinks,colorlinks=true,citecolor=blue,linkcolor=red,urlcolor=green,pdfstartview=]{hyperref}
+% sn-jnl loads hyperref itself; set the link colors here.
+\hypersetup{colorlinks=true,citecolor=blue,linkcolor=red,urlcolor=green,pdfstartview=}
 
-\journal{Computers and Mathematics with Applications}
+% Target journal: Computational Mechanics (Springer). sn-jnl loads natbib with
+% [numbers,sort&compress] and sets \bibliographystyle{sn-mathphys-num}.
+
+% sn-jnl gives figures no default placement, so the tall figures waited until the end;
+% let figures and tables go to the top, bottom or a float page.
+\makeatletter
+\def\fps@figure{tbp}
+\def\fps@table{tbp}
+\makeatother
+\renewcommand\floatpagefraction{.5}   % sn-jnl sets .887, too strict for the full-page figures
 
 % Avoid warnings when inserting PDF figures
 \pdfminorversion=7
@@ -39,26 +49,19 @@
 
 \begin{document}
 
-\begin{frontmatter}
-
 % Old title: A class of enhanced numerical quadratures for peridynamics
-\title{Kernel-adapted quadratures with reduced integration for three-dimensional peridynamics}
+\title[Kernel-adapted quadratures for 3D peridynamics]{Kernel-adapted quadratures with reduced integration for three-dimensional peridynamics}
 
-\author{Mahsa Sotudeh}
-\author{Farshid Mossaiby\corref{cor}}\ead{mossaiby@eng.ui.ac.ir}
+\author[1]{\fnm{Mahsa} \sur{Sotudeh}}
+\author*[1]{\fnm{Farshid} \sur{Mossaiby}}\email{mossaiby@eng.ui.ac.ir}
 
-\cortext[cor]{Corresponding author}
-\address{Department of Civil Engineering, University of Isfahan, 81744-73441 Isfahan, Iran}
+\affil[1]{\orgdiv{Department of Civil Engineering}, \orgname{University of Isfahan}, \orgaddress{\postcode{81744-73441}, \city{Isfahan}, \country{Iran}}}
 
-\begin{abstract}
-Peridynamics (PD) replaces the spatial derivatives of classical continuum mechanics with integrals over a finite neighborhood, the horizon. In the widely used meshfree discretization, these integrals become nodal sums with partial-volume factors, which approximate the intersection of cells and horizon only roughly. In three dimensions each family also holds hundreds of nodes, so each force evaluation is costly. Here, we construct quadrature rules with positive weights for complete spherical horizons on the uniform grid. The weights follow from exactness conditions on a basis adapted to the kernel of each model: Cartesian monomials divided by the cube of the bond length for the bond-based model and by its square for the linear peridynamic solid (LPS). The influence function enters the conditions as a weight function. With monomials up to degree four, the rules integrate the linearized force of both models exactly for every quadratic displacement field and reproduce the wave speeds. The weights left free by these conditions are chosen to keep the dispersion error of waves along the axes and the diagonals of the grid below that of the standard scheme, and reduced rules give nonzero weights to a symmetric subset of the family only. With a constant and a Gaussian influence function, the rules of degree four, full and reduced, meet this target at every wavenumber, often by orders of magnitude; the exception is LPS with the smallest horizon, where the rule exceeds the error of the standard scheme along the diagonals. In three dynamic fracture problems in three dimensions, the reduced rules reproduce the crack paths of the standard scheme. Where a reduced rule exists, it shortens the runs of LPS in double precision by $19\%$ to $35\%$; for the bond-based model, and in single precision, most of the saving requires a cheaper bond-breaking test.
-\end{abstract}
+\abstract{Peridynamics (PD) replaces the spatial derivatives of classical continuum mechanics with integrals over a finite neighborhood, the horizon. In the widely used meshfree discretization, these integrals become nodal sums with partial-volume factors, which approximate the intersection of cells and horizon only roughly. In three dimensions each family also holds hundreds of nodes, so each force evaluation is costly. Here, we construct quadrature rules with positive weights for complete spherical horizons on the uniform grid. The weights follow from exactness conditions on a basis adapted to the kernel of each model: Cartesian monomials divided by the cube of the bond length for the bond-based model and by its square for the linear peridynamic solid (LPS). The influence function enters the conditions as a weight function. With monomials up to degree four, the rules integrate the linearized force of both models exactly for every quadratic displacement field and reproduce the wave speeds. The weights left free by these conditions are chosen to keep the dispersion error of waves along the axes and the diagonals of the grid below that of the standard scheme, and reduced rules give nonzero weights to a symmetric subset of the family only. With a constant and a Gaussian influence function, the rules of degree four, full and reduced, meet this target at every wavenumber, often by orders of magnitude; the exception is LPS with the smallest horizon, where the rule exceeds the error of the standard scheme along the diagonals. In three dynamic fracture problems in three dimensions, the reduced rules reproduce the crack paths of the standard scheme. Where a reduced rule exists, it shortens the runs of LPS in double precision by $19\%$ to $35\%$; for the bond-based model, and in single precision, most of the saving requires a cheaper bond-breaking test.}
 
-\begin{keyword}
-peridynamics \sep numerical integration \sep quadrature \sep reduced integration \sep dispersion \sep dynamic fracture
-\end{keyword}
+\keywords{peridynamics, numerical integration, quadrature, reduced integration, dispersion, dynamic fracture}
 
-\end{frontmatter}
+\maketitle
 
 \linenumbers
 \modulolinenumbers[5]
@@ -285,7 +288,10 @@ The functions \eqref{eq:ModifiedBasis} are singular at the source node, but this
 where $\mathbb{S}^{2}$ is the unit sphere and $\mathbf{n} = \langle n_{1}, n_{2}, n_{3} \rangle$ its unit normal. The surface integral vanishes when any exponent is odd. Otherwise it equals $2 \, \Gamma(\frac{\alpha + 1}{2}) \, \Gamma(\frac{\beta + 1}{2}) \, \Gamma(\frac{\gamma + 1}{2}) / \Gamma(\frac{k + 3}{2})$, with $\Gamma$ the gamma function. The influence function enters only through the radial moments $R_{j}$. For $\underline{\omega} = 1$, $R_{j} = \delta^{j + 1} / (j + 1)$. For the Gaussian \eqref{eq:Influence}, the substitution $r = \delta \zeta$ and an integration by parts give:
 %
 \begin{equation}\label{eq:GaussMoments}
-  R_{j} = \delta^{j + 1} I_{j}, \qquad I_{0} = \frac{\sqrt{\pi}}{2} \operatorname{erf}(1), \qquad I_{1} = \frac{1 - e^{-1}}{2}, \qquad I_{j} = \frac{(j - 1) \, I_{j - 2} - e^{-1}}{2} \quad \text{for } j \geq 2,
+  \begin{gathered}
+    R_{j} = \delta^{j + 1} I_{j}, \qquad I_{0} = \frac{\sqrt{\pi}}{2} \operatorname{erf}(1), \qquad I_{1} = \frac{1 - e^{-1}}{2}, \\
+    I_{j} = \frac{(j - 1) \, I_{j - 2} - e^{-1}}{2} \quad \text{for } j \geq 2,
+  \end{gathered}
 \end{equation}
 %
 where $I_{j} = \int_{0}^{1} e^{-\zeta^{2}} \zeta^{j} \, \mathrm{d}\zeta$ and $\operatorname{erf}$ is the error function. Only even $k$ give nonzero integrals, so BB-PD needs $R_{1}$ and $R_{3}$, and LPS needs $R_{0}$, $R_{2}$ and $R_{4}$. Any other radial influence function only changes these moments.
@@ -575,7 +581,8 @@ For LPS, the standard scheme is $1.1$ to $5$ times more accurate than for BB-PD 
 %
 \begin{table}
   \centering
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
   \caption{Mean normalized dispersion error $|e_{\omega}|/c_{0}$ [$\mathrm{m}^{-1}$] over $0 < k \leq \pi / \delta$, with $\delta = 1 \unit{mm}$, for longitudinal (L) and transverse (T) waves along $[100]$ and both influence functions, with $\nu = 1/3$ for LPS. Each model uses its own rules. The standard scheme is the same for full and reduced rules. For BB-PD, the column ``std., cal.'' gives the standard scheme with the micromodulus calibrated on the grid so that it reproduces the strain energy density under isotropic expansion, $c = 12 E / \left( \sum_{i} \beta_{i} \underline{\omega}(r_{i}) r_{i} \Delta x^{3} \right)$, instead of the exact value \eqref{eq:Micromodulus}.}
   \label{table:DispersionSummary}
   \begin{tabular}{ccccccccccccc}
@@ -622,7 +629,7 @@ Dynamic crack branching is a standard test for PD fracture models \cite{ha2010st
 %
 \begin{figure}
   \centering
-  \includegraphics{Figures/Example2-Geometry}
+  \includegraphics[width=\textwidth]{Figures/Example2-Geometry}
   \caption{Geometry and loading of Example~2. The pre-crack plane (red; dashed where hidden) passes through the thickness.}
   \label{fig:Example2Geometry}
 \end{figure}
@@ -710,6 +717,8 @@ On the CPU, the savings follow those on the GPU in double precision. Q4-R with t
 %
 \begin{table}
   \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
   \caption{Run times of the fracture examples on the GPU and on the CPU (30 threads) with the standard scheme, the reduced rule Q4-R with the full breaking test, and Q4-R with the active-only test. The savings are relative to the standard scheme. For LPS in Example~3, no reduced rule exists, and the columns of Q4-R give the full rule Q4. Each entry is a single run.}
   \label{table:RunTimes}
   \begin{tabular}{ccccccccc}
@@ -755,26 +764,31 @@ A Cartesian basis of degree two improved on the standard scheme with partial vol
 The rules cover complete horizons only, so nodes near surfaces and cracks still use the standard scheme. The weights of degree four and the reduced subsets were selected by the same dispersion test used to assess them, for waves along three directions of the grid, wavenumbers up to $\pi / \delta$, and one value of $\nu$ at a time; other directions of propagation were not examined. At the scale of the grid, the rules of degree four are softer than the standard scheme, by a factor of up to three for the reduced rules, which a condition of the selection bounds. A material with another Poisson's ratio needs its own rule, which the published code derives. Rules for LPS at the smallest horizon ratio that are below the standard scheme in every direction, rules for incomplete horizons in 3D, and quantitative crack-path measures are the next steps.
 
 
-\section*{Acknowledgments}
+\backmatter
 
-This work was supported by the Iran National Science Foundation (INSF) under Grant No.~40505787.
-
-
-\section*{Declaration of competing interest}
-
-The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
-
-
-\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+\bmhead{Use of generative AI}
 
 During the preparation of this work the authors used a generative AI tool to draft and edit the text and to prepare figures. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the publication.
 
 
-\section*{Data availability}
+\section*{Declarations}
+
+\bmhead{Funding}
+
+This work was supported by the Iran National Science Foundation (INSF) under Grant No.~40505787.
+
+\bmhead{Competing interests}
+
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\bmhead{Data availability}
 
 The quadrature points and weights are available at \url{https://github.com/mossaiby/PDKernelQuadrature}. Other data will be made available on request.
 
-\bibliographystyle{elsarticle-num}
+\bmhead{Code availability}
+
+The code that derives the rules and runs the examples is available in the same repository.
+
 \bibliography{main}
 
 \end{document}
