@@ -201,10 +201,13 @@ Example 2.
 
 `run_timings.sh` runs Examples 2-4 one at a time, as for the paper's run-time table: on the GPU
 in single and double precision, then on the CPU with all cores; each with the standard scheme,
-Q4-R (`--pair-weights`) and Q4-R with `--active-only`. It needs the builds `build` (with
+Q4-R (`--pair-weights`) and Q4-R with `--active-only`, for BB-PD and for LPS at both Poisson's
+ratios (`PD_LPS_NU` as in `run_examples.sh`). It needs the builds `build` (with
 `-DPD_CUDA=ON`) and `build-sp` (with `-DPD_SINGLE=ON` as well), writes
-`runs/<suite>/Ex<n>-<model>-<variant>.{json,log}` and `-slice.csv`, and logs to
-`runs/progress.log`. Finished runs are skipped, so it can be restarted.
+`runs/<suite>/Ex<n>-<model>[-nu13]-<variant>.{json,log}`, `-slice.csv` and `-history.csv`, and
+logs to `runs/progress.log` (`PD_RUNS` sets another folder than `runs`). Finished runs are
+skipped, so it can be restarted. A full pass takes about 49 h on the machine below, 42 h of it
+on the CPU.
 
 The paper's runs were made on a virtual machine with two Intel Xeon E5-2678 v3 (30 cores in
 all, 2.5 GHz, two NUMA nodes), 105 GiB of memory and an NVIDIA GeForce RTX 3090 (24 GB), under
