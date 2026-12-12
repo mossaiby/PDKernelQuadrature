@@ -61,5 +61,12 @@ Use one term per concept throughout the paper.
 | c_0 | bar wave speed sqrt(E/rho), used to normalize omega and e_omega | m/s |
 | e_omega | dispersion error omega_exact - omega_num; reported as e_omega/c_0 | rad/s (e_omega/c_0: 1/m) |
 | g_1..g_4 | test integrands | - |
+| ell | width of the Gaussian pulse of the wave test (not sigma: sigma is the traction of Example 2) | m |
+| U, d | amplitude and unit polarization of a wave or of the pulse; d = <2,3,6>/7 in the wave test | m, - |
+| k (bold), e_k, P_k | wave vector, its direction, projector e_k (x) e_k onto the longitudinal part | 1/m, -, - |
+| U_k | Fourier coefficient of the displacement on the periodic grid | m |
+| vartheta_J | phase per velocity-Verlet step of a mode, cos vartheta = 1 - (omega dt)^2/2 | - |
+| t_f | end time of the wave test, 4 delta / c_0 | s |
+| e_u | relative L2 error of the displacement in the wave test | - |
 
 Clash to watch: omega (frequency) vs underlined omega (influence function).

@@ -39,3 +39,6 @@ desktop.ini
 # C++ builds and fracture results
 /cpp/build*/
 /cpp/results/
+
+# Wave example: raw displacement fields (the errors and run summaries are tracked)
+/wave/results/**/*.bin

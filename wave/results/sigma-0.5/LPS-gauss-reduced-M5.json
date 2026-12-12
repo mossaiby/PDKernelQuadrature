@@ -1,0 +1,9 @@
+{
+  "model": "LPS", "scheme": "reduced", "degree": 4, "omega": "gauss", "nu": 0.33333333333333331,
+  "m": 5, "N": 40, "delta": 0.001, "dx": 0.00020000000000000001, "box": 8, "sigma": 0.00050000000000000001,
+  "amplitude": 5.0000000000000009e-13, "polarization": [0.2857142857142857, 0.42857142857142855, 0.8571428571428571],
+  "E": 65000000000, "rho": 2235, "kappa": 65000000000, "mu": 24375000000, "c": 7.0470214881224168e+23,
+  "dt": 9.2715445564122957e-09, "steps": 80, "time": 7.4172356451298365e-07,
+  "family": 738, "active": 204, "bonds_per_node": 204, "bond_evaluations": 2088960000,
+  "rule": "../quadrature/csv/LPS-gauss-Reduced-M5.csv", "single": false, "threads": 4, "run_s": 5.119
+}

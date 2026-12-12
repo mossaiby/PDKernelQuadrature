@@ -29,8 +29,11 @@ Output, one file per model, influence function, node set (full or reduced) and m
 
   k, eL_std, eL_Q2, eL_Q4, eT_std, eT_Q2, eT_Q4, wL_exact, wT_exact
 
-where e = (omega_exact - omega_h) / c0 and w_exact = omega_exact / c0, c0 = sqrt(E / rho), all in
-1/m. Also writes summary.csv with the mean |e| over 0 < k <= pi / delta.
+for 0 <= k <= pi / dx, the Nyquist limit of the grid along the wave (k_max), where
+e = (omega_exact - omega_h) / c0 and w_exact = omega_exact / c0, c0 = sqrt(E / rho), all in 1/m.
+Also writes summary.csv with the mean |e| over two ranges: 0 < k <= pi / delta (range 'fit', where
+the free weights of Q4 were fitted) and 0 < k <= pi / dx (range 'zone'). The exact integrals are evaluated with the angular integrals in closed form
+(RadialExactIntegrals; ExactIntegrals, by quadrature in r and the polar angle, gives the same).
 
 Usage (needs numpy):  python dispersion.py [--nu NU]
 
@@ -53,7 +56,10 @@ RULES = os.path.join(HERE, "..", "quadrature", "quadrature-rules.json")
 
 DELTA = 1.0e-3            # horizon [m]
 NU_LPS = 1.0 / 3.0        # default Poisson's ratio of the LPS material
-NK = 3142                 # wavenumbers 0 ... pi / delta
+NK = 3142                 # wavenumbers 0 ... k_max(m, direction), for every m and direction
+# Upper wavenumber of every dispersion measure: the edge of the Brillouin zone of the grid along the
+# direction of the wave, k_max = ZONE[direction] pi / dx (pi / dx along [100], the Nyquist limit).
+ZONE = {"100": 1.0, "110": math.sqrt(2.0), "111": math.sqrt(3.0)}
 M_VALUES = (3, 4, 5, 6)
 RULE_NAMES = ("Q2", "Q4")
 
@@ -71,6 +77,27 @@ def parse_nu(text):
     if not -1.0 < nu < 0.5:
         raise ValueError(f"Poisson's ratio {nu} outside (-1, 1/2)")
     return nu
+
+
+def k_max(m, direction="100"):
+    """Edge of the Brillouin zone of the grid with dx = DELTA / m along [100], [110] or [111] [1/m]."""
+    return ZONE[direction] * math.pi * m / DELTA
+
+
+def wavenumbers(m, direction="100", n=None):
+    """The n = NK wavenumbers 0 ... k_max(m, direction) of the dispersion measures."""
+    return np.linspace(0.0, k_max(m, direction), NK if n is None else n)
+
+
+# The range over which the free weights of Q4 were fitted (../quadrature/family.py): 0 ... pi / delta,
+# the same for every m and direction. The measures are reported over this range and up to k_max.
+K_FIT = np.linspace(0.0, math.pi / DELTA, NK)
+RANGES = ("fit", "zone")
+
+
+def range_wavenumbers(rng, m, direction="100"):
+    """Wavenumbers of the range 'fit' (0 ... pi / delta) or 'zone' (0 ... k_max(m, direction))."""
+    return K_FIT if rng == "fit" else wavenumbers(m, direction)
 
 
 def nu_folder(nu):
@@ -158,6 +185,47 @@ class ExactIntegrals(Integrals):
         super().__init__(X, W, omega(R), r=R)
 
 
+def _angular(a):
+    """Angular integrals over the unit sphere divided by 4 pi, with series for small a = k r:
+    A_L = 1/3 - j0 + 2 j1 / a (of t^2 (1 - cos a t)), A_T = 1/3 - j1 / a (of (1 - t^2) / 2 (1 - cos a t))
+    and j1 (of t sin a t), with j0, j1 the spherical Bessel functions."""
+    a = np.asarray(a, dtype=float)
+    small = a < 0.1
+    s = np.where(small, 1.0, a)
+    j0 = np.sin(s) / s
+    j1a = (np.sin(s) / s - np.cos(s)) / s ** 2
+    a2 = a * a
+    AL = np.where(small, a2 * (1 / 10 - a2 * (1 / 168 - a2 * (1 / 6480 - a2 / 443520))), 1 / 3 - j0 + 2 * j1a)
+    AT = np.where(small, a2 * (1 / 30 - a2 * (1 / 840 - a2 * (1 / 45360 - a2 / 3991680))), 1 / 3 - j1a)
+    j1 = a * np.where(small, 1 / 3 - a2 * (1 / 30 - a2 * (1 / 840 - a2 * (1 / 45360 - a2 / 3991680))), j1a)
+    return AL, AT, j1
+
+
+class RadialExactIntegrals:
+    """The exact integrals of ExactIntegrals, with the angular integrals in closed form and Gauss-Legendre
+    in r only. They agree with ExactIntegrals to round-off and are much cheaper at large k."""
+
+    def __init__(self, omega, n=400):
+        t, w = np.polynomial.legendre.leggauss(n)
+        self.r = 0.5 * DELTA * (t + 1.0)
+        self.wr = 0.5 * DELTA * w * omega(self.r)
+        self.q = 4.0 * math.pi * np.sum(self.wr * self.r ** 4)
+
+    def at(self, k):
+        k = np.atleast_1d(np.asarray(k, dtype=float))
+        out = {key: np.empty(len(k)) for key in ("bbL", "bbT", "lpsL", "lpsT", "th")}
+        r, wr = self.r, self.wr
+        for idx in np.array_split(np.arange(len(k)), max(1, len(k) * len(r) // 2_000_000)):
+            AL, AT, j1 = _angular(np.outer(k[idx], r))
+            out["bbL"][idx] = 4 * math.pi * AL @ (wr * r)
+            out["bbT"][idx] = 4 * math.pi * AT @ (wr * r)
+            out["lpsL"][idx] = 4 * math.pi * AL @ (wr * r ** 2)
+            out["lpsT"][idx] = 4 * math.pi * AT @ (wr * r ** 2)
+            out["th"][idx] = 3.0 / self.q * 4 * math.pi * j1 @ (wr * r ** 3)
+        out["q"] = self.q
+        return out
+
+
 # ---------------------------------------------------------------- dispersion relations
 
 def frequencies(I, model, j3, nu=NU_LPS):
@@ -179,46 +247,50 @@ def main(nu=NU_LPS):
     os.makedirs(out, exist_ok=True)
     rules = load_rules(os.path.join(os.path.dirname(RULES), sub, "quadrature-rules.json"))
     models = ("BB", "LPS") if not sub else ("LPS",)
-    k = np.linspace(0.0, math.pi / DELTA, NK)
     summary = []
     for oname, omega in INFLUENCE.items():
         rr, ww = np.polynomial.legendre.leggauss(400)
         rr = 0.5 * DELTA * (rr + 1.0)
         j3 = float(np.sum(0.5 * DELTA * ww * omega(rr) * rr ** 3))
-        exact = ExactIntegrals(omega)
-        Iex = exact.at(k)
+        exact = RadialExactIntegrals(omega)
         for model in models:
-            exL, exT = frequencies(Iex, model, j3, nu)
             for m in M_VALUES:
                 dx = DELTA / m
                 Xs, beta = standard_rule(m)
                 Xs = Xs * dx
-                std = frequencies(Integrals(Xs, beta * dx ** 3, omega(np.sqrt((Xs ** 2).sum(1)))).at(k),
-                                  model, j3, nu)
-                for sname in ("full", "reduced"):
-                    X, W = rules[(model, oname, sname, m)]
-                    X = X * dx
-                    om = omega(np.sqrt((X ** 2).sum(1)))
-                    res = {"std": std}
-                    for b in RULE_NAMES:
-                        res[b] = frequencies(Integrals(X, W[b] * dx ** 3, om).at(k), model, j3, nu)
-                    cols = [k]
-                    for wave, ex in ((0, exL), (1, exT)):
-                        cols += [ex - res[n][wave] for n in ("std",) + RULE_NAMES]
-                    cols += [exL, exT]
-                    tag = f"{model}-{oname}-{'Full' if sname == 'full' else 'Reduced'}-M{m}"
-                    np.savetxt(os.path.join(out, tag + ".csv"), np.column_stack(cols), delimiter=",",
-                               fmt="%.10g", header="k,eL_std,eL_Q2,eL_Q4,eT_std,eT_Q2,eT_Q4,wL_exact,wT_exact",
-                               comments="")
-                    for wave, ex in ((0, exL), (1, exT)):
-                        row = [model, oname, sname, m, "LT"[wave]]
-                        row += [float(np.mean(np.abs(ex - res[n][wave])[1:])) for n in ("std",) + RULE_NAMES]
-                        summary.append(row)
-                        print(*row[:5], *(f"{v:8.2f}" for v in row[5:]))
+                for rng in RANGES:
+                    k = range_wavenumbers(rng, m)     # 'zone': 0 ... pi / dx, the Nyquist limit along [100]
+                    exL, exT = frequencies(exact.at(k), model, j3, nu)
+                    std = frequencies(Integrals(Xs, beta * dx ** 3, omega(np.sqrt((Xs ** 2).sum(1)))).at(k),
+                                      model, j3, nu)
+                    for sname in ("full", "reduced"):
+                        X, W = rules[(model, oname, sname, m)]
+                        X = X * dx
+                        om = omega(np.sqrt((X ** 2).sum(1)))
+                        res = {"std": std}
+                        for b in RULE_NAMES:
+                            res[b] = frequencies(Integrals(X, W[b] * dx ** 3, om).at(k), model, j3, nu)
+                        if rng == "zone":
+                            cols = [k]
+                            for wave, ex in ((0, exL), (1, exT)):
+                                cols += [ex - res[n][wave] for n in ("std",) + RULE_NAMES]
+                            cols += [exL, exT]
+                            tag = f"{model}-{oname}-{'Full' if sname == 'full' else 'Reduced'}-M{m}"
+                            np.savetxt(os.path.join(out, tag + ".csv"), np.column_stack(cols), delimiter=",",
+                                       fmt="%.10g",
+                                       header="k,eL_std,eL_Q2,eL_Q4,eT_std,eT_Q2,eT_Q4,wL_exact,wT_exact",
+                                       comments="")
+                        for wave, ex in ((0, exL), (1, exT)):
+                            err = {n: np.abs(ex - res[n][wave])[1:] for n in ("std",) + RULE_NAMES}
+                            row = [rng, model, oname, sname, m, "LT"[wave]]
+                            row += [float(err[n].mean()) for n in ("std",) + RULE_NAMES]
+                            row += [float(np.mean(err[n] > err["std"])) for n in RULE_NAMES]
+                            summary.append(row)
+                            print(*row[:6], *(f"{v:8.2f}" for v in row[6:]))
     with open(os.path.join(out, "summary.csv"), "w", newline="\n") as f:
-        f.write("model,omega,set,m,wave,std,Q2,Q4\n")
+        f.write("range,model,omega,set,m,wave,std,Q2,Q4,share_Q2_above_std,share_Q4_above_std\n")
         for row in summary:
-            f.write(",".join(map(str, row[:5])) + "," + ",".join(f"{v:.6g}" for v in row[5:]) + "\n")
+            f.write(",".join(map(str, row[:6])) + "," + ",".join(f"{v:.6g}" for v in row[6:]) + "\n")
 
 
 if __name__ == "__main__":

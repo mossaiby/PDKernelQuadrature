@@ -1,0 +1,9 @@
+{
+  "model": "BB", "scheme": "full", "degree": 4, "omega": "gauss", "nu": 0.25,
+  "m": 5, "N": 40, "delta": 0.001, "dx": 0.00020000000000000001, "box": 8, "sigma": 0.001,
+  "amplitude": 1.0000000000000002e-12, "polarization": [0.2857142857142857, 0.42857142857142855, 0.8571428571428571],
+  "E": 65000000000, "rho": 2235, "kappa": 43333333333.333336, "mu": 26000000000, "c": 4.6980143254149448e+23,
+  "dt": 9.2715445564122957e-09, "steps": 80, "time": 7.4172356451298365e-07,
+  "family": 738, "active": 738, "bonds_per_node": 738, "bond_evaluations": 3778560000,
+  "rule": "../quadrature/csv/BB-gauss-Full-M5.csv", "single": false, "threads": 4, "run_s": 9.568
+}

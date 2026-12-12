@@ -35,6 +35,13 @@ endif()
 # -march=native) would round those tests differently and move nodes to the other side.
 set_source_files_properties(src/problem.cpp PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
 
+# Wave in a periodic box, compared with the exact solution (CPU)
+add_executable(pdwave src/pdwave.cpp)
+target_link_libraries(pdwave PRIVATE pdrules OpenMP::OpenMP_CXX)
+if(PD_SINGLE)
+  target_compile_definitions(pdwave PRIVATE PD_SINGLE)
+endif()
+
 if(PD_CUDA)
   enable_language(CUDA)
   find_package(CUDAToolkit REQUIRED)
