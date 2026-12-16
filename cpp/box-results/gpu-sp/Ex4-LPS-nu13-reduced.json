@@ -1,0 +1,9 @@
+{
+  "example": 4, "model": "LPS", "scheme": "reduced", "degree": 4, "omega": "gauss", "nu": 0.333333,
+  "rule": "../quadrature/csv/LPS-gauss-Reduced-M4.csv", "rule_active": 138, "family": 388,
+  "nodes": [200, 200, 48], "loading_layers": 4, "dx": 0.0001, "m": 4, "steps": 3500, "dt": 5e-09,
+  "E": 6.5e+10, "rho": 2235, "G0": 204, "c": 2.7527428e+25, "s0": 0.0021435788,
+  "rule_nodes_initial": 1497280, "rule_nodes_final": 1443666, "broken_bonds": 10725003,
+  "engine": "GPU, CUDA, NVIDIA GeForce RTX 3090", "precision": "single", "check_all": true, "pair_weights": true,
+  "setup_s": 2.416, "run_s": 63.438
+}

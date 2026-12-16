@@ -3,7 +3,7 @@
   "rule": "../quadrature/nu-0.25/csv/LPS-gauss-Reduced-M3.csv", "rule_active": 178, "family": 178,
   "nodes": [200, 200, 48], "loading_layers": 3, "dx": 0.0001, "m": 3, "steps": 6500, "dt": 5e-09,
   "E": 6.5e+10, "rho": 2235, "G0": 204, "c": 5.8000177e+25, "s0": 0.0030314782,
-  "rule_nodes_initial": 1589616, "rule_nodes_final": 1540492, "broken_bonds": 4425208,
+  "rule_nodes_initial": 1591884, "rule_nodes_final": 1546300, "broken_bonds": 3893371,
   "engine": "GPU, CUDA, NVIDIA GeForce RTX 3090", "precision": "single", "check_all": false, "pair_weights": true,
-  "setup_s": 1.121, "run_s": 60.253
+  "setup_s": 1.159, "run_s": 59.437
 }

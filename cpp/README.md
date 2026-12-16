@@ -206,7 +206,7 @@ ratios (`PD_LPS_NU` as in `run_examples.sh`). It needs the builds `build` (with
 `-DPD_CUDA=ON`) and `build-sp` (with `-DPD_SINGLE=ON` as well), writes
 `runs/<suite>/Ex<n>-<model>[-nu13]-<variant>.{json,log}`, `-slice.csv` and `-history.csv`, and
 logs to `runs/progress.log` (`PD_RUNS` sets another folder than `runs`). Finished runs are
-skipped, so it can be restarted. A full pass takes about 49 h on the machine below, 42 h of it
+skipped, so it can be restarted. A full pass takes about 51 h on the machine below, 43 h of it
 on the CPU.
 
 The paper's runs were made on a virtual machine with two Intel Xeon E5-2678 v3 (30 cores in
@@ -214,9 +214,10 @@ all, 2.5 GHz, two NUMA nodes), 105 GiB of memory and an NVIDIA GeForce RTX 3090 
 Ubuntu 22.04 with g++ 11.4 and CUDA 11.5. Their summaries and mid-thickness damage are in
 `box-results/`:
 
-- `gpu-dp/`, `gpu-sp/` and `cpu/`: the runs of the run-time table, as written
-  by `run_timings.sh`. The paper's damage figures are the `standard` and `reduced` slices of
-  `gpu-dp/`.
+- `gpu-dp/`, `gpu-sp/` and `cpu/`: the runs of the run-time table (LPS at ν = 1/4) and the
+  same runs for LPS at ν = 1/3 (`-nu13`), as written by `run_timings.sh` with the present rules
+  (December 2026), with `progress.log`. The paper's damage figures are the `standard` and
+  `reduced` slices of `gpu-dp/`.
 - `diag/`, `pw/`, `snap/` and the `*.plt`/`*.png` files: diagnostic runs from the investigation
   of the spurious damage at the free faces (without and with pair weights, early snapshots, the
   symmetry of the damage). They were made with intermediate versions of the code and are not

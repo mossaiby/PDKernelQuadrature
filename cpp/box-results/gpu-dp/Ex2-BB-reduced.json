@@ -1,9 +1,9 @@
 {
   "example": 2, "model": "BB", "scheme": "reduced", "degree": 4, "omega": "gauss", "nu": 0.25,
-  "rule": "../quadrature/csv/BB-gauss-Reduced-M5.csv", "rule_active": 132, "family": 738,
+  "rule": "../quadrature/csv/BB-gauss-Reduced-M5.csv", "rule_active": 206, "family": 738,
   "nodes": [400, 160, 20], "loading_layers": 0, "dx": 0.00025, "m": 5, "steps": 5000, "dt": 1e-08,
   "E": 6.5e+10, "rho": 2235, "G0": 204, "c": 1.9243067e+23, "s0": 0.0014851149,
-  "rule_nodes_initial": 565200, "rule_nodes_final": 528312, "broken_bonds": 17118864,
+  "rule_nodes_initial": 565220, "rule_nodes_final": 528260, "broken_bonds": 17139592,
   "engine": "GPU, CUDA, NVIDIA GeForce RTX 3090", "precision": "double", "check_all": true, "pair_weights": true,
-  "setup_s": 3.122, "run_s": 905.531
+  "setup_s": 2.898, "run_s": 906.485
 }

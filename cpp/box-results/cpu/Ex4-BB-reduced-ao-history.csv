@@ -1,0 +1,40 @@
+# crack history on the node layer z = 2.4500 mm: nodes with damage >= 0.4 and no broken bond at the start
+# cracked: their number; x, y extent [mm]; branch_x [mm]: smallest x from which at least m
+# consecutive columns hold two runs of cracked nodes more than m cells apart (nan: none)
+step,t_us,rule_nodes,cracked,x_min,x_max,y_min,y_max,branch_x
+0,0,1497280,0,nan,nan,nan,nan,nan
+100,0.5,1497280,0,nan,nan,nan,nan,nan
+200,1,1497280,0,nan,nan,nan,nan,nan
+300,1.5,1497280,0,nan,nan,nan,nan,nan
+400,2,1497280,0,nan,nan,nan,nan,nan
+500,2.5,1497280,0,nan,nan,nan,nan,nan
+600,3,1497280,0,nan,nan,nan,nan,nan
+700,3.5,1497280,0,nan,nan,nan,nan,nan
+800,4,1497280,0,nan,nan,nan,nan,nan
+900,4.5,1497280,0,nan,nan,nan,nan,nan
+1000,5,1497280,0,nan,nan,nan,nan,nan
+1100,5.5,1497280,0,nan,nan,nan,nan,nan
+1200,6,1497256,0,nan,nan,nan,nan,nan
+1300,6.5,1497200,0,nan,nan,nan,nan,nan
+1400,7,1496880,0,nan,nan,nan,nan,nan
+1500,7.5,1496352,0,nan,nan,nan,nan,nan
+1600,8,1495964,0,nan,nan,nan,nan,nan
+1700,8.5,1493700,0,nan,nan,nan,nan,nan
+1800,9,1489196,0,nan,nan,nan,nan,nan
+1900,9.5,1485540,16,-4.05,4.05,-4.25,4.25,nan
+2000,10,1479808,42,-5.05,5.05,-4.25,4.25,nan
+2100,10.5,1473128,90,-6.05,6.05,-4.25,4.25,nan
+2200,11,1464764,138,-7.15,7.15,-4.25,4.25,nan
+2300,11.5,1456044,194,-8.25,8.25,-4.25,4.25,nan
+2400,12,1447672,254,-9.25,9.25,-4.25,4.25,nan
+2500,12.5,1447148,286,-9.95,9.95,-4.25,4.25,nan
+2600,13,1447112,304,-9.95,9.95,-4.25,4.25,nan
+2700,13.5,1447112,304,-9.95,9.95,-4.25,4.25,nan
+2800,14,1447104,304,-9.95,9.95,-4.25,4.25,nan
+2900,14.5,1447100,306,-9.95,9.95,-4.25,4.25,nan
+3000,15,1447100,306,-9.95,9.95,-4.25,4.25,nan
+3100,15.5,1447100,306,-9.95,9.95,-4.25,4.25,nan
+3200,16,1447100,306,-9.95,9.95,-4.25,4.25,nan
+3300,16.5,1447100,306,-9.95,9.95,-4.25,4.25,nan
+3400,17,1447100,306,-9.95,9.95,-4.25,4.25,nan
+3500,17.5,1447100,306,-9.95,9.95,-4.25,4.25,nan

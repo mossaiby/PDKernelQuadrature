@@ -3,7 +3,7 @@
   "rule": "", "rule_active": 0, "family": 178,
   "nodes": [200, 200, 48], "loading_layers": 3, "dx": 0.0001, "m": 3, "steps": 6500, "dt": 5e-09,
   "E": 6.5e+10, "rho": 2235, "G0": 204, "c": 5.8000177e+25, "s0": 0.0030314782,
-  "rule_nodes_initial": 0, "rule_nodes_final": 0, "broken_bonds": 4411977,
+  "rule_nodes_initial": 0, "rule_nodes_final": 0, "broken_bonds": 3890042,
   "engine": "GPU, CUDA, NVIDIA GeForce RTX 3090", "precision": "single", "check_all": true, "pair_weights": false,
-  "setup_s": 1.121, "run_s": 57.598
+  "setup_s": 1.157, "run_s": 56.567
 }

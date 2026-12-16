@@ -1,0 +1,9 @@
+{
+  "example": 2, "model": "LPS", "scheme": "standard", "degree": 4, "omega": "gauss", "nu": 0.333333,
+  "rule": "", "rule_active": 0, "family": 738,
+  "nodes": [400, 160, 20], "loading_layers": 0, "dx": 0.00025, "m": 5, "steps": 5000, "dt": 1e-08,
+  "E": 6.5e+10, "rho": 2235, "G0": 204, "c": 2.88646e+23, "s0": 0.0012125913,
+  "rule_nodes_initial": 0, "rule_nodes_final": 0, "broken_bonds": 17763268,
+  "engine": "GPU, CUDA, NVIDIA GeForce RTX 3090", "precision": "double", "check_all": true, "pair_weights": false,
+  "setup_s": 2.996, "run_s": 1674.747
+}

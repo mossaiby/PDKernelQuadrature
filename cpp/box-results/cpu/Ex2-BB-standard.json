@@ -3,7 +3,7 @@
   "rule": "", "rule_active": 0, "family": 738,
   "nodes": [400, 160, 20], "loading_layers": 0, "dx": 0.00025, "m": 5, "steps": 5000, "dt": 1e-08,
   "E": 6.5e+10, "rho": 2235, "G0": 204, "c": 1.9243067e+23, "s0": 0.0014851149,
-  "rule_nodes_initial": 0, "rule_nodes_final": 0, "broken_bonds": 17085132,
+  "rule_nodes_initial": 0, "rule_nodes_final": 0, "broken_bonds": 17117716,
   "engine": "CPU, OpenMP, 30 threads", "precision": "double", "check_all": true, "pair_weights": false,
-  "setup_s": 1.051, "run_s": 6051.950
+  "setup_s": 1.136, "run_s": 6058.276
 }
