@@ -4,7 +4,7 @@ Manuscript, figures and data for the paper
 
 > **Kernel-adapted quadratures with reduced integration for three-dimensional peridynamics**
 > M. Sotudeh, F. Mossaiby (corresponding author)
-> Target journal: *Computers & Mathematics with Applications* (Elsevier)
+> Target journal: *Computational Mechanics* (Springer)
 
 The paper builds quadrature rules for complete spherical horizons on the uniform grid, as a
 replacement for the partial-volume nodal sums of the standard meshfree scheme. The weights are
@@ -12,11 +12,13 @@ positive and follow from exactness conditions on a basis adapted to the kernel o
 Cartesian monomials divided by r³ for the bond-based (BB) model and by r² for the ordinary
 state-based linear peridynamic solid (LPS; OSB in some file names), of degree 2 (Q2) or 4 (Q4).
 The influence function (constant or Gaussian) is built into the exactness conditions, so each
-model and influence function has its own weights. For LPS of degree 4, the weights left free by
-the exactness conditions are chosen so that the dispersion error stays below that of the standard
-scheme at every wavenumber. Reduced rules (Q2-R, Q4-R) put nonzero weights on a symmetric subset of
-the family only, selected by a systematic search. The rules are tested on the dispersion of
-plane waves and on three dynamic fracture problems in 3D.
+model and influence function has its own weights. The Q2 weights have minimum norm. For Q4 of both
+models, the weights left free by the exactness conditions are chosen to minimize the dispersion
+error relative to the standard scheme, for seven plane waves along [100], [110] and [111] and
+wavenumbers up to pi/delta. Reduced rules (Q2-R, Q4-R) put nonzero weights on a symmetric subset of
+the family only, selected by a systematic search and checked for soft modes. The rules are tested
+on the dispersion of plane waves, on a wave pulse in a periodic cube with an exact solution, and on
+three dynamic fracture problems in 3D.
 
 ## Quadrature weights
 
@@ -55,7 +57,8 @@ See [`quadrature/README.md`](quadrature/README.md) for how the weights are deriv
 
 ```
 paper/
-  main.tex, main.bib     manuscript (elsarticle) and bibliography
+  main.tex, main.bib     manuscript (Springer Nature sn-jnl) and bibliography
+  sn-jnl.cls, sn-mathphys-num.bst   Springer Nature class and reference style
   highlights.tex         highlights for submission
   notes.md               argument sheet, outline, open questions for the authors
   notation.md            terms and symbols used in the paper
@@ -67,13 +70,19 @@ paper/
                          reduced rules (written by dispersion/dispersion.py); LPS with nu = 1/3, and
                          nu = 1/4 in nu-0.25/ (drawn in lighter shades in the same panels)
     data/damage/         damage fields of Examples 2-4, standard scheme and Q4-R (GPU, double precision)
+    data/wave/           error against cost of the pulse test (written by wave/plot_data.py)
 quadrature/               supplementary data: points and weights of the Q2 and Q4 rules of BB and
                           LPS, both influence functions, full and reduced, m = 3..6 (PDF and Markdown tables, CSV, JSON), the Python
                           code that derives them and a check script; see its README
 dispersion/               dispersion.py, the Python code of Example 1 (dispersion errors);
                           off_axis.py (waves along [110] and [111]) and calibrated.py (standard
                           scheme of BB-PD with the micromodulus calibrated on the discrete family)
-cpp/                      C++/OpenMP code of all four examples, with an optional CUDA engine;
+wave/                     the pulse test with an exact solution: run_wave.sh (runs of pdwave),
+                          wave_error.py (exact solution and errors), time_wave.sh and
+                          timing_table.py (run times); results/ holds the errors and run
+                          summaries; see its README
+cpp/                      C++/OpenMP code of all four examples and of the pulse test (pdwave),
+                          with an optional CUDA engine;
                           run_examples.sh reproduces the results, run_timings.sh the run-time
                           table; box-results/ holds the summaries and mid-thickness damage of the
                           paper's runs; see its README
