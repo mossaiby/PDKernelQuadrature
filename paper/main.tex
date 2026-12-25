@@ -388,7 +388,7 @@ where $W_{ij}$ is the weight that node $i$ gives to the bond to node $j$: $\beta
 Pair weights are not free of ghost forces. We checked this with a patch test on the plate of Example~3 with a coarser grid, $\Delta x = 0.15 \unit{mm}$, and Q4-R for $m = 3$ to $6$. The first quarter of the plate uses the standard scheme, so that the two schemes meet inside the body. Under the affine displacement $\mathbf{u} = \varepsilon \left\langle x + 2y, y - z, 3z - x \right\rangle$, whose exact force density vanishes, both schemes give force densities at round-off level away from that boundary. At the boundary, \eqref{eq:PairWeights} gives ghost forces of at most a tenth of the surface effect at the free faces. With the weights of node $i$ at both ends, the ghost forces are smaller, but momentum is not conserved. Under the quadratic field $u_{x} = \varepsilon (x^{2} + y^{2})$, the rule reproduces the force density of the Navier operator away from the boundary, up to the error of the linearization. The standard scheme is off by up to $1.8\%$.
 
 \begin{remark}\label{remark:WeightsData}
-The points and weights of the Q2 and Q4 rules of both models and both influence functions for $m = 3$ to $6$, full and reduced, are available at \url{https://github.com/mossaiby/PDKernelQuadrature}\todo{The repository is private; make it public before submission.}. The folder \texttt{quadrature} holds them as tables and in CSV and JSON format, with the Python code that derives them. The LPS rules are given for $\nu = 1/3$ and $\nu = 1/4$, and the code derives them for any other Poisson's ratio. The folder \texttt{dispersion} holds the code of Example~1. The folder \texttt{cpp} holds C++ code for all four examples, parallelized with OpenMP, with an optional CUDA version for GPUs. They can be used directly in an existing implementation of the standard scheme.
+The points and weights of the Q2 and Q4 rules of both models and both influence functions for $m = 3$ to $6$, full and reduced, are available at \url{https://github.com/mossaiby/PDKernelQuadrature}. The folder \texttt{quadrature} holds them as tables and in CSV and JSON format, with the Python code that derives them. The LPS rules are given for $\nu = 1/3$ and $\nu = 1/4$, and the code derives them for any other Poisson's ratio. The folder \texttt{dispersion} holds the code of Example~1. The folder \texttt{cpp} holds C++ code for all four examples and for the wave of Section~\ref{subsec:ExactWave}, parallelized with OpenMP, with an optional CUDA version for GPUs. The folder \texttt{wave} holds the scripts that run this wave, compute its errors and time it. They can be used directly in an existing implementation of the standard scheme.
 \end{remark}
 
 
@@ -842,7 +842,7 @@ The authors declare that they have no known competing financial interests or per
 
 \bmhead{Data availability}
 
-The quadrature points and weights are available at \url{https://github.com/mossaiby/PDKernelQuadrature}. Other data will be made available on request.
+The quadrature points and weights, the data behind the figures and tables, and the summaries of all runs are available at \url{https://github.com/mossaiby/PDKernelQuadrature}. The full 3D output of the fracture runs is too large for the repository; the code in it regenerates this output, and it is available from the corresponding author on request.
 
 \bmhead{Code availability}
 

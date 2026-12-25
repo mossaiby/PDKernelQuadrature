@@ -1,0 +1,55 @@
+% Cover letter on a University of Isfahan letterhead (text block; no logo file).
+\documentclass[11pt]{article}
+
+\usepackage[lcgreekalpha]{stix2}
+\usepackage[scaled=0.95,varqu]{zi4}   % Inconsolata for \texttt, e-mail and URLs
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.8em}
+\pagestyle{empty}
+
+\begin{document}
+
+% ---- letterhead
+\begin{minipage}[t]{0.6\textwidth}
+  \textsc{University of Isfahan}\\
+  Department of Civil Engineering\\
+  81744-73441 Isfahan, Iran
+\end{minipage}%
+\begin{minipage}[t]{0.4\textwidth}
+  \raggedleft
+  Farshid Mossaiby\\
+  \href{mailto:mossaiby@eng.ui.ac.ir}{mossaiby@eng.ui.ac.ir}\\
+  ORCID 0000-0002-0601-7108
+\end{minipage}
+
+\vspace{0.4em}
+\hrule
+\vspace{1.5em}
+
+December 25, 2026
+
+The Editors\\
+\emph{Computational Mechanics}
+
+Dear Editors,
+
+We are pleased to submit our manuscript entitled ``Kernel-adapted quadratures with reduced integration for three-dimensional peridynamics'' for consideration as a research article in \emph{Computational Mechanics}.
+
+Most peridynamic codes integrate over the horizon with nodal sums and partial-volume factors. These treat the boundary of the horizon only roughly, and in three dimensions they cost hundreds of bond evaluations per node. We construct quadrature rules with positive weights for complete spherical horizons on the uniform grid, for the bond-based model and the linear peridynamic solid. The weights follow from exactness conditions on a basis adapted to the kernel of each model, with the influence function built in. The remaining freedom reduces the dispersion error. Reduced rules keep the same horizon but put weights on a symmetric subset of the family only. We test the rules on the dispersion of plane waves, on a wave pulse with an exact solution, and on three dynamic fracture problems. We also report where the standard scheme remains more accurate. The rules drop into any code that uses the standard scheme, and we publish the weights and all code, which we believe suits the readers of the journal.
+
+We confirm that this manuscript is original, has not been published before, and is not under consideration for publication elsewhere. All authors have read and approved the manuscript and agree with its submission to \emph{Computational Mechanics}. The authors declare no competing interests. The use of AI-assisted tools in preparing the manuscript is declared in it.
+
+Thank you for considering our work. We look forward to hearing from you.
+
+Sincerely,
+
+\vspace{2em}
+Farshid Mossaiby\\
+Department of Civil Engineering, University of Isfahan\\
+Corresponding author, on behalf of all authors
+
+\end{document}

@@ -1,7 +1,8 @@
 # insf-1: argument sheet and outline
 
 Source: draft `main.tex` from `archive/insf_1.zip`.
-Target: Computers and Mathematics with Applications (elsarticle 3p, 10pt).
+Target: Computational Mechanics (Springer, sn-jnl with sn-mathphys-num); earlier
+Computers and Mathematics with Applications.
 Authors: Mahsa Sotudeh (UI), Farshid Mossaiby (UI, corresponding).
 Funding: INSF grant 40505787 (acknowledged for the work as a whole).
 
