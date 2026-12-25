@@ -1,0 +1,9 @@
+{
+  "model": "LPS", "scheme": "full", "degree": 4, "omega": "const", "nu": 0.33333333333333331,
+  "m": 3, "N": 24, "delta": 0.001, "dx": 0.00033333333333333332, "box": 8, "sigma": 0.001,
+  "amplitude": 1.0000000000000002e-12, "polarization": [0.2857142857142857, 0.42857142857142855, 0.8571428571428571],
+  "E": 65000000000, "rho": 2235, "kappa": 65000000000, "mu": 24375000000, "c": 3.7242256683503509e+23,
+  "dt": 9.2715445564122957e-09, "steps": 80, "time": 7.4172356451298365e-07,
+  "family": 178, "active": 178, "bonds_per_node": 178, "bond_evaluations": 393707520,
+  "rule": "../quadrature/csv/LPS-const-Full-M3.csv", "single": false, "threads": 30, "run_s": 0.838
+}

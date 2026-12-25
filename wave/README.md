@@ -22,6 +22,9 @@ Files:
 - `plot_data.py`: plot data for `../paper/Figures/Wave-ErrorCost.plt` in `../paper/Figures/data/wave/`.
 - `results/`: the error tables and the run summaries (`*.json`). The displacement files (`*.bin`)
   are not tracked. The run times in the summaries are from a laptop, not timing runs.
+- `results/timing-box/`: the timing runs of the paper (CPU, 30 threads, pulse width delta, three
+  repeats of each run), made with `time_wave.sh`. `timing_table.py` writes their medians to
+  `run-times.csv` and `run-times.md`.
 
 Usage, after building `pdwave` with the other examples (see `../cpp/README.md`):
 
